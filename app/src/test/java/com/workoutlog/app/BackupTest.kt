@@ -75,6 +75,9 @@ class BackupTest {
             repo.addSet(we)
             repo.getWorkout(w)!!.ordered.single().orderedSets.forEach { repo.updateSet(it.copy(weight = 225.0 + i * 10, reps = 5, done = true)) }
             repo.finishWorkout(w)
+            // CSV times are to the minute, like Hevy's; real workouts are days apart.
+            val day = 24 * 3600 * 1000L
+            repo.setWorkoutTimes(w, System.currentTimeMillis() - (i + 1) * day, System.currentTimeMillis() - (i + 1) * day + 3600_000)
         }
         val csv = StringWriter().also { CsvExport.write(repo.observeFinishedWorkouts().first(), it) }.toString()
 
