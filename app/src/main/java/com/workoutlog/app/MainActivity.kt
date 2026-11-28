@@ -16,6 +16,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.MaterialTheme
+import com.workoutlog.app.ui.LocalExtraColors
+import com.workoutlog.app.ui.arena
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,13 +89,17 @@ private fun AppNav(resumeActive: Boolean) {
 
     Scaffold(
         bottomBar = {
-            if (tabs.any { it.route == route }) NavigationBar {
+            if (tabs.any { it.route == route }) NavigationBar(
+                containerColor = if (arena) MaterialTheme.colorScheme.surfaceContainerLow else NavigationBarDefaults.containerColor,
+            ) {
                 tabs.forEach { tab ->
                     NavigationBarItem(
                         selected = route == tab.route,
                         onClick = { nav.switchTab(tab.route) },
                         icon = { Icon(tab.icon, null) },
                         label = { Text(tab.label) },
+                        colors = if (arena) NavigationBarItemDefaults.colors(indicatorColor = LocalExtraColors.current.gilt)
+                        else NavigationBarItemDefaults.colors(),
                     )
                 }
             }

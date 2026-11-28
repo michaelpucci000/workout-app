@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.workout
 
 import androidx.compose.foundation.layout.Arrangement
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoShape
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,7 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
     val vm = appViewModel(key = "summary-$workoutId") { SummaryViewModel(it.repository, workoutId) }
     val s = vm.summary
     val full = vm.full
-    Scaffold(topBar = { TopAppBar(title = { Text("Workout complete") }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(colors = appBarColors(), title = { Text("Workout complete") }) }) { pad ->
         if (s == null || full == null) return@Scaffold
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),

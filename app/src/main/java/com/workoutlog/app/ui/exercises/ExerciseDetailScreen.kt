@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.exercises
 
 import androidx.compose.foundation.clickable
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -124,6 +125,7 @@ fun ExerciseDetailScreen(id: Long, onBack: () -> Unit, onEdit: () -> Unit, onOpe
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = appBarColors(),
                 title = { Text(d?.exercise?.name ?: "") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = { IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit exercise") } },

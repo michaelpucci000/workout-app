@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.routines
 
 import androidx.activity.compose.BackHandler
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoShape
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.background
@@ -166,6 +167,7 @@ fun RoutineEditScreen(routineId: Long, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = appBarColors(),
                 title = { Text(if (routineId == 0L) "New routine" else "Edit routine") },
                 navigationIcon = { IconButton(onClick = ::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {

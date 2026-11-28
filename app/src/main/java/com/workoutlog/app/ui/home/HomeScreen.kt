@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.home
 
 import androidx.compose.foundation.clickable
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoShape
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +61,7 @@ import com.workoutlog.app.ui.MoveUpBadge
 import com.workoutlog.app.ui.DecoRule
 import com.workoutlog.app.ui.Sunburst
 import com.workoutlog.app.ui.gilded
+import com.workoutlog.app.ui.arena
 import com.workoutlog.app.ui.UpdateBanner
 import com.workoutlog.app.ui.UpdateState
 import com.workoutlog.app.ui.UpdateViewModel
@@ -106,7 +108,8 @@ fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
     }
 
     val isGilded = gilded
-    Scaffold(topBar = { TopAppBar(title = { Text("Workout") }) }) { pad ->
+    val isArena = arena
+    Scaffold(topBar = { TopAppBar(colors = appBarColors(), title = { Text("Workout") }) }) { pad ->
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -118,6 +121,7 @@ fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
                     DecoRule(Modifier.padding(top = 6.dp))
                 }
             }
+            if (isArena) item { DecoRule() }
             if (updates.state is UpdateState.Available || updates.state is UpdateState.Downloading) item { UpdateBanner(updates) }
             active?.let { w -> item { ActiveBanner(w, onOpenWorkout) } }
             item {

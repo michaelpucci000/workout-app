@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.settings
 
 import android.annotation.SuppressLint
+import com.workoutlog.app.ui.appBarColors
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
@@ -90,7 +91,7 @@ fun SettingsScreen() {
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(colors = appBarColors(), title = { Text("Settings") }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
             Section("Appearance")
             DropdownField(

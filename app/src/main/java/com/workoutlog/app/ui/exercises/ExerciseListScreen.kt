@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.exercises
 
 import androidx.compose.foundation.background
+import com.workoutlog.app.ui.appBarColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +75,7 @@ fun ExerciseListScreen(onOpen: (Long) -> Unit, onNew: () -> Unit) {
     val shown = filterExercises(all, query, muscle, equipment)
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Exercises") }) },
+        topBar = { TopAppBar(colors = appBarColors(), title = { Text("Exercises") }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onNew, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New exercise") })
         },

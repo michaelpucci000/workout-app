@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.exercises
 
 import android.net.Uri
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -147,6 +148,7 @@ fun ExerciseEditScreen(id: Long, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = appBarColors(),
                 title = { Text(if (id == 0L) "New exercise" else "Edit exercise") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {

@@ -59,6 +59,7 @@ fun ReorderDialog(entries: List<ReorderEntry>, onDismiss: () -> Unit, onDone: (L
         Surface(Modifier.fillMaxSize()) {
             Scaffold(topBar = {
                 TopAppBar(
+                colors = appBarColors(),
                     title = {
                         Column {
                             Text("Reorder")

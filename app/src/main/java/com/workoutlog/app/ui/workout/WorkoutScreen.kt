@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.workout
 
 import android.Manifest
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoShape
 import com.workoutlog.app.ui.DecoCard
 import android.annotation.SuppressLint
@@ -12,6 +13,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,6 +49,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -95,6 +99,8 @@ import com.workoutlog.app.ui.Diamond
 import com.workoutlog.app.ui.DecoRule
 import com.workoutlog.app.ui.LocalExtraColors
 import com.workoutlog.app.ui.gilded
+import com.workoutlog.app.ui.arena
+import com.workoutlog.app.ui.Coin
 import com.workoutlog.app.ui.MoveUpBadge
 import com.workoutlog.app.ui.ReorderDialog
 import com.workoutlog.app.ui.ReorderEntry
@@ -162,12 +168,14 @@ fun WorkoutScreen(
     if (full == null) return
     val ordered = full.ordered
     val isGilded = gilded
+    val isArena = arena
 
     Scaffold(
         // The whole screen sits above the keyboard, so the rest bar stays visible while typing.
         modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
+                colors = appBarColors(),
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 title = {
                     Column(Modifier.clickable { renaming = true }) {
@@ -217,7 +225,7 @@ fun WorkoutScreen(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (isGilded) item { DecoRule() }
+            if (isGilded || isArena) item { DecoRule() }
             if (ordered.isEmpty()) item {
                 Text(
                     "Add your first exercise to get started.",
@@ -379,8 +387,8 @@ private fun ExerciseCard(
                     ) {
                         Text(
                             ex.name, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = if (gilded) FontWeight.Normal else FontWeight.Bold,
-                            color = if (gilded) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                            fontWeight = if (gilded || arena) FontWeight.Normal else FontWeight.Bold,
+                            color = if (gilded || arena) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                         )
                         if (group != null) Text(
                             "Superset ${supersetLetter(group)}", style = MaterialTheme.typography.labelMedium,
@@ -526,6 +534,23 @@ private fun SetRow(
 @Composable
 private fun DoneButton(done: Boolean, onClick: () -> Unit) {
     val extra = LocalExtraColors.current
+    if (arena) {
+        // A round button with an ink rim that turns olive when done.
+        Box(Modifier.size(52.dp).clickable(onClick = onClick, onClickLabel = if (done) "Mark not done" else "Mark done"), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(36.dp)
+                    .background(if (done) extra.done else MaterialTheme.colorScheme.surfaceContainerLow, CircleShape)
+                    .border(1.5.dp, if (done) extra.ink else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Check, if (done) "Mark not done" else "Mark done", Modifier.size(20.dp),
+                    tint = if (done) extra.onDone else MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+        }
+        return
+    }
     if (gilded) {
         // A diamond that fills green when the set is done.
         Box(Modifier.size(52.dp).clickable(onClick = onClick, onClickLabel = if (done) "Mark not done" else "Mark done"), contentAlignment = Alignment.Center) {
@@ -590,11 +615,20 @@ private fun NotesField(notes: String, onChange: (String) -> Unit) {
 }
 
 @Composable
+private fun restButtonColors(arena: Boolean) = if (arena) ButtonDefaults.outlinedButtonColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLow, contentColor = MaterialTheme.colorScheme.onSurface,
+) else ButtonDefaults.outlinedButtonColors()
+
+@Composable
 private fun RestBar(state: RestState, onAdjust: (Int) -> Unit, onSkip: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state) { while (true) { now = System.currentTimeMillis(); delay(200) } }
     val remaining = state.remainingMs(now)
-    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, modifier = Modifier.testTag("rest-bar")) {
+    val isArena = arena
+    Surface(
+        tonalElevation = 3.dp, shadowElevation = 8.dp, modifier = Modifier.testTag("rest-bar"),
+        color = if (isArena) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+    ) {
         Column {
             if (gilded) DecoRule()
             LinearProgressIndicator(
@@ -608,13 +642,26 @@ private fun RestBar(state: RestState, onAdjust: (Int) -> Unit, onSkip: () -> Uni
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(shape = DecoShape, onClick = { onAdjust(-15) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("-15s") }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                OutlinedButton(shape = DecoShape, onClick = { onAdjust(-15) }, modifier = Modifier.heightIn(min = 52.dp), colors = restButtonColors(isArena)) { Text("-15s") }
+                if (isArena) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Coin(76.dp)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("REST", style = MaterialTheme.typography.labelSmall, color = LocalExtraColors.current.ink)
+                            Text(fmtElapsed(remaining + 999), style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.workoutlog.app.ui.MarcellusSerif), color = LocalExtraColors.current.ink)
+                        }
+                    }
+                } else Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Rest", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(fmtElapsed(remaining + 999), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(shape = DecoShape, onClick = { onAdjust(15) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("+15s") }
-                Button(shape = DecoShape, onClick = onSkip, modifier = Modifier.heightIn(min = 52.dp)) { Text("Skip") }
+                OutlinedButton(shape = DecoShape, onClick = { onAdjust(15) }, modifier = Modifier.heightIn(min = 52.dp), colors = restButtonColors(isArena)) { Text("+15s") }
+                Button(
+                    shape = DecoShape, onClick = onSkip, modifier = Modifier.heightIn(min = 52.dp),
+                    colors = if (isArena) ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary,
+                    ) else ButtonDefaults.buttonColors(),
+                ) { Text("Skip") }
             }
         }
     }

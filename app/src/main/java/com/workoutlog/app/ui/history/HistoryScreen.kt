@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.history
 
 import androidx.compose.foundation.background
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,7 +73,7 @@ fun HistoryScreen(onOpenWorkout: (Long) -> Unit) {
     val settings by app.settings.settings.collectAsStateWithLifecycle(com.workoutlog.app.data.AppSettings())
     var tab by rememberSaveable { mutableStateOf(0) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("History") }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(colors = appBarColors(), title = { Text("History") }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 listOf("Timeline", "Calendar").forEachIndexed { i, label ->

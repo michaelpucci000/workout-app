@@ -14,7 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -37,6 +41,17 @@ fun diamondPath(c: Offset, r: Float) = Path().apply {
  * Drawn over the content, so it works on top of any background.
  */
 fun Modifier.decoFrame(inset: Dp = 5.dp, jewels: Boolean = true): Modifier = composed {
+    if (arena) {
+        // A fine ink outline with a thin offset edge underneath, like a stone slab.
+        val ink = LocalExtraColors.current.ink
+        val shape = MaterialTheme.shapes.medium
+        return@composed Modifier
+            .drawBehind {
+                val o = shape.createOutline(size, layoutDirection, this)
+                translate(top = 2.dp.toPx()) { drawOutline(o, ink) }
+            }
+            .border(1.5.dp, ink, shape)
+    }
     if (!gilded) return@composed Modifier
     val extra = LocalExtraColors.current
     val inner = MaterialTheme.colorScheme.outlineVariant
@@ -70,6 +85,7 @@ fun DecoCard(
 /** Ornamental rule: line, dot, diamond, dot, line. */
 @Composable
 fun DecoRule(modifier: Modifier = Modifier) {
+    if (arena) { GreekKeyBand(modifier); return }
     if (!gilded) return
     val gilt = LocalExtraColors.current.gilt
     Canvas(modifier.fillMaxWidth().height(14.dp)) {
@@ -121,3 +137,47 @@ fun Diamond(size: Dp, color: Color, filled: Boolean, modifier: Modifier = Modifi
     }
 }
 
+
+/** Arena: a gold band with ink edges and a running Greek key (meander). */
+@Composable
+fun GreekKeyBand(modifier: Modifier = Modifier) {
+    val extra = LocalExtraColors.current
+    val key = Color(0xFF7A4E10)
+    Canvas(modifier.fillMaxWidth().height(16.dp)) {
+        drawRect(extra.gilt)
+        val px = 1.5.dp.toPx()
+        drawLine(extra.ink, Offset(0f, px / 2), Offset(size.width, px / 2), px)
+        drawLine(extra.ink, Offset(0f, size.height - px / 2), Offset(size.width, size.height - px / 2), px)
+        val u = size.height / 16f
+        var x = 0f
+        val step = 18 * u
+        while (x < size.width) {
+            val p = Path().apply {
+                moveTo(x + 1 * u, 13.5f * u); lineTo(x + 15 * u, 13.5f * u); lineTo(x + 15 * u, 2.5f * u)
+                lineTo(x + 4.5f * u, 2.5f * u); lineTo(x + 4.5f * u, 9.5f * u); lineTo(x + 11.5f * u, 9.5f * u)
+                lineTo(x + 11.5f * u, 6f * u); lineTo(x + 8f * u, 6f * u)
+            }
+            drawPath(p, key, style = Stroke(1.6f * u))
+            x += step
+        }
+    }
+}
+
+/** Arena: a gold coin with an ink rim, behind set numbers and other small markers. */
+@Composable
+fun Coin(size: Dp, modifier: Modifier = Modifier) {
+    val extra = LocalExtraColors.current
+    Canvas(modifier.size(size)) {
+        drawCircle(extra.gilt)
+        drawCircle(extra.ink, style = Stroke(1.5.dp.toPx()), radius = this.size.minDimension / 2 - 0.75.dp.toPx())
+    }
+}
+
+/** Title bar colors: sky blue in Arena, the default elsewhere. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun appBarColors(): androidx.compose.material3.TopAppBarColors =
+    if (arena) androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+        containerColor = LocalExtraColors.current.appBar,
+        titleContentColor = MaterialTheme.colorScheme.primary,
+    ) else androidx.compose.material3.TopAppBarDefaults.topAppBarColors()

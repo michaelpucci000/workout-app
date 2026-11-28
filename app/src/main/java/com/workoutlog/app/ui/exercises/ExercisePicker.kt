@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.exercises
 
 import androidx.compose.foundation.layout.Arrangement
+import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -73,6 +74,7 @@ fun ExercisePickerDialog(
                 modifier = Modifier.imePadding(),
                 topBar = {
                     TopAppBar(
+                colors = appBarColors(),
                         title = { Text(title) },
                         navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") } },
                         actions = { TextButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, null); Text("New") } },

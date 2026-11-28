@@ -135,6 +135,9 @@ data class ExtraColors(
     val gilt: Color,
     val giltDim: Color,
     val superset: List<Color>,
+    /** Arena only: the sky-blue app bar and the ink used for outlines. */
+    val appBar: Color = Color.Unspecified,
+    val ink: Color = Color.Unspecified,
 )
 
 private val GildedDarkExtra = ExtraColors(
@@ -221,6 +224,7 @@ private val ClassicDarkExtra = ExtraColors(
 
 enum class AppStyle(val label: String) {
     GILDED("Gilded (Art Deco)"),
+    ARENA("Arena (ancient Greek)"),
     CLASSIC("Classic (plain)");
 
     companion object {
@@ -230,44 +234,63 @@ enum class AppStyle(val label: String) {
 
 val LocalAppStyle = staticCompositionLocalOf { AppStyle.GILDED }
 
-/** True when the ornate style is on; ornaments draw nothing in Classic. */
+/** True when the Art Deco style is on; its ornaments draw nothing in other styles. */
 val gilded: Boolean
     @Composable @ReadOnlyComposable get() = LocalAppStyle.current == AppStyle.GILDED
 
-/** Button and chip shape: stepped corners in Gilded, the standard pill in Classic. */
+/** True when the ancient Greek style is on. */
+val arena: Boolean
+    @Composable @ReadOnlyComposable get() = LocalAppStyle.current == AppStyle.ARENA
+
+/** Button and chip shape for the current style. */
 val DecoShape: Shape
-    @Composable @ReadOnlyComposable get() = if (gilded) CutCornerShape(8.dp) else RoundedCornerShape(50)
+    @Composable @ReadOnlyComposable get() = when (LocalAppStyle.current) {
+        AppStyle.GILDED -> CutCornerShape(8.dp)
+        AppStyle.ARENA -> RoundedCornerShape(8.dp)
+        AppStyle.CLASSIC -> RoundedCornerShape(50)
+    }
 
 @Composable
 fun AppTheme(style: AppStyle = AppStyle.GILDED, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val g = style == AppStyle.GILDED
-    val extra = when {
-        g && dark -> GildedDarkExtra
-        g -> GildedLightExtra
-        dark -> ClassicDarkExtra
-        else -> ClassicLightExtra
+    val extra = when (style) {
+        AppStyle.GILDED -> if (dark) GildedDarkExtra else GildedLightExtra
+        AppStyle.ARENA -> if (dark) ArenaDarkExtra else ArenaLightExtra
+        AppStyle.CLASSIC -> if (dark) ClassicDarkExtra else ClassicLightExtra
     }
     CompositionLocalProvider(LocalExtraColors provides extra, LocalAppStyle provides style) {
         MaterialTheme(
-            colorScheme = when {
-                g && dark -> GildedDark
-                g -> GildedLight
-                dark -> ClassicDark
-                else -> ClassicLight
+            colorScheme = when (style) {
+                AppStyle.GILDED -> if (dark) GildedDark else GildedLight
+                AppStyle.ARENA -> if (dark) ArenaDark else ArenaLight
+                AppStyle.CLASSIC -> if (dark) ClassicDark else ClassicLight
             },
-            typography = if (g) DecoTypography else Typography(),
-            shapes = if (g) Shapes(
-                extraSmall = CutCornerShape(3.dp),
-                small = CutCornerShape(4.dp),
-                medium = CutCornerShape(0.dp),
-                large = CutCornerShape(6.dp),
-                extraLarge = CutCornerShape(10.dp),
-            ) else Shapes(
-                small = RoundedCornerShape(8.dp),
-                medium = RoundedCornerShape(12.dp),
-                large = RoundedCornerShape(16.dp),
-            ),
+            typography = when (style) {
+                AppStyle.GILDED -> DecoTypography
+                AppStyle.ARENA -> ArenaTypography
+                AppStyle.CLASSIC -> Typography()
+            },
+            shapes = when (style) {
+                AppStyle.GILDED -> Shapes(
+                    extraSmall = CutCornerShape(3.dp),
+                    small = CutCornerShape(4.dp),
+                    medium = CutCornerShape(0.dp),
+                    large = CutCornerShape(6.dp),
+                    extraLarge = CutCornerShape(10.dp),
+                )
+                AppStyle.ARENA -> Shapes(
+                    extraSmall = RoundedCornerShape(4.dp),
+                    small = RoundedCornerShape(6.dp),
+                    medium = RoundedCornerShape(10.dp),
+                    large = RoundedCornerShape(12.dp),
+                    extraLarge = RoundedCornerShape(16.dp),
+                )
+                AppStyle.CLASSIC -> Shapes(
+                    small = RoundedCornerShape(8.dp),
+                    medium = RoundedCornerShape(12.dp),
+                    large = RoundedCornerShape(16.dp),
+                )
+            },
             content = content,
         )
     }

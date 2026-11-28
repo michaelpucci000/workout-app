@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,20 @@ inline fun <reified VM : ViewModel> appViewModel(key: String? = null, crossinlin
 /** The "Move up" reminder badge shown on routines and exercise cards. */
 @Composable
 fun MoveUpBadge(modifier: Modifier = Modifier, text: String = "Move up") {
+    if (arena) {
+        // A terracotta tag with an ink outline.
+        Row(
+            modifier.background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(5.dp))
+                .border(1.dp, LocalExtraColors.current.ink, RoundedCornerShape(5.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(Icons.Filled.ArrowUpward, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onTertiary)
+            Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiary)
+        }
+        return
+    }
     if (gilded) {
         // A notched gold ribbon.
         Row(
