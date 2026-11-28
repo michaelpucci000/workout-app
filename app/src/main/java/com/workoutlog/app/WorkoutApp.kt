@@ -9,6 +9,7 @@ import com.workoutlog.app.data.SettingsRepository
 import com.workoutlog.app.timer.RestSound
 import com.workoutlog.app.timer.RestTimer
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class WorkoutApp : Application() {
@@ -32,10 +33,22 @@ class WorkoutApp : Application() {
         repository = Repository(db, settings)
         hevyImporter = HevyImporter(db)
         backup = BackupManager(this) { db }
+        createHevyRoutinesOnce()
         restTimer = RestTimer(this) {
             // Read at the moment the timer ends; DataStore reads are fast and local.
             val name = runBlocking { withTimeoutOrNull(500) { settings.current().restSound } }
             RestSound.from(name)
+        }
+    }
+
+    /** One-time setup: routines from my last three Hevy workouts (see Repository). */
+    private fun createHevyRoutinesOnce() {
+        val prefs = getSharedPreferences("one_time", MODE_PRIVATE)
+        if (prefs.getBoolean("hevy_routines_v1", false)) return
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val made = runCatching { repository.createRoutinesFromHevyWorkouts() }.getOrDefault(emptyList())
+            // Only mark it done once the Hevy workouts were there to copy.
+            if (made.isNotEmpty()) prefs.edit().putBoolean("hevy_routines_v1", true).apply()
         }
     }
 

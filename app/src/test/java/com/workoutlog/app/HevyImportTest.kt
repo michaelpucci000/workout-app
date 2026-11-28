@@ -10,6 +10,7 @@ import com.workoutlog.app.data.ExerciseType
 import com.workoutlog.app.data.HevyImporter
 import com.workoutlog.app.data.Repository
 import com.workoutlog.app.data.SetType
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -66,6 +67,29 @@ class HevyImportTest {
         val again = importer.import(sample)
         assertEquals(0, again.workouts)
         assertEquals(2, again.skippedDuplicates)
+    }
+
+    @Test fun createsRoutinesFromTheLastThreeHevyWorkouts(): Unit = runBlocking {
+        val h = "\"title\",\"start_time\",\"end_time\",\"description\",\"exercise_title\",\"superset_id\",\"exercise_notes\",\"set_index\",\"set_type\",\"weight_lbs\",\"reps\",\"distance_miles\",\"duration_seconds\",\"rpe\""
+        fun row(t: String, s: String, e: String, ex: String, i: Int, w: String, r: Int) =
+            "\"$t\",\"$s\",\"$e\",\"\",\"$ex\",,\"\",$i,\"normal\",$w,$r,,,"
+        val csv = listOf(
+            h,
+            row("Legs / Shoulders", "24 Nov 2026, 07:17", "24 Nov 2026, 08:01", "Leg Press Horizontal (Machine)", 0, "230", 12),
+            row("Legs / Shoulders", "24 Nov 2026, 07:17", "24 Nov 2026, 08:01", "Leg Press Horizontal (Machine)", 1, "230", 12),
+            row("Chest / Tri", "23 Nov 2026, 06:53", "23 Nov 2026, 07:40", "Chest Press (Machine)", 0, "60", 10),
+            row("Back / Bi", "22 Nov 2026, 16:46", "22 Nov 2026, 17:30", "Pull Up", 0, "", 8),
+            row("Back / Bi", "22 Nov 2026, 16:46", "22 Nov 2026, 17:30", "Face Pull", 0, "120", 10),
+            // An older Back / Bi workout with a different exercise must not leak in.
+            row("Back / Bi", "18 Nov 2026, 16:40", "18 Nov 2026, 17:20", "Lat Pulldown", 0, "100", 10),
+        ).joinToString("\n")
+        HevyImporter(db).import(csv)
+
+        val made = repo.createRoutinesFromHevyWorkouts()
+        assertEquals(listOf("Legs / Shoulders", "Chest / Tri", "Back / Bi"), made)
+        val byName = repo.observeRoutines().first().associateBy { it.routine.name }
+        assertEquals(listOf("Pull Up", "Face Pull"), byName["Back / Bi"]!!.ordered.map { it.exercise.name })
+        assertEquals(2, byName["Legs / Shoulders"]!!.ordered.single().sets.size)
     }
 
     /** Runs against a real export when -Dhevy.file=/path is given; skipped otherwise. */

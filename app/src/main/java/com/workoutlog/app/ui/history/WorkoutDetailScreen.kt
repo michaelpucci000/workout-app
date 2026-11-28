@@ -28,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +70,6 @@ class WorkoutDetailViewModel(private val repo: Repository, val workoutId: Long) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun delete() = viewModelScope.launch { repo.discardWorkout(workoutId) }
-    fun saveAsRoutine(name: String, then: () -> Unit) = viewModelScope.launch { repo.saveWorkoutAsRoutine(workoutId, name); then() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,8 +79,6 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
     val data by vm.data.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var savingRoutine by remember { mutableStateOf(false) }
-    var savedRoutine by remember { mutableStateOf<String?>(null) }
     val d = data
     if (d != null && d.full == null) {
         LaunchedEffect(Unit) { onBack() }
@@ -101,7 +97,6 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text("Edit workout") }, onClick = { menu = false; onEdit() })
-                            DropdownMenuItem(text = { Text("Save as routine") }, onClick = { menu = false; savingRoutine = true })
                             DropdownMenuItem(text = { Text("Delete workout") }, onClick = { menu = false; confirmDelete = true })
                         }
                     }
@@ -161,35 +156,6 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
         }
     }
 
-    if (savingRoutine && full != null) {
-        var name by remember { mutableStateOf(full.workout.name) }
-        AlertDialog(
-            onDismissRequest = { savingRoutine = false },
-            title = { Text("Save as routine") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Makes a new routine with exactly the exercises and sets from this workout.")
-                    OutlinedTextField(name, { name = it }, label = { Text("Routine name") }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    savingRoutine = false
-                    val n = name.trim()
-                    vm.saveAsRoutine(n) { savedRoutine = n }
-                }) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { savingRoutine = false }) { Text("Cancel") } },
-        )
-    }
-    savedRoutine?.let { n ->
-        AlertDialog(
-            onDismissRequest = { savedRoutine = null },
-            title = { Text("Routine saved") },
-            text = { Text("\"$n\" is now on the Workout tab.") },
-            confirmButton = { TextButton(onClick = { savedRoutine = null }) { Text("OK") } },
-        )
-    }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("Delete workout?") },
