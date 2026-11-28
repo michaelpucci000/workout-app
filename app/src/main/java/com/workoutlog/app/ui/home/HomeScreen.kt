@@ -55,6 +55,9 @@ import com.workoutlog.app.data.Repository
 import com.workoutlog.app.data.RoutineFull
 import com.workoutlog.app.data.Workout
 import com.workoutlog.app.ui.MoveUpBadge
+import com.workoutlog.app.ui.UpdateBanner
+import com.workoutlog.app.ui.UpdateState
+import com.workoutlog.app.ui.UpdateViewModel
 import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.fmtElapsed
 import kotlinx.coroutines.delay
@@ -92,12 +95,18 @@ fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
         else vm.start(routineId) { onOpenWorkout() }
     }
 
+    val updates = appViewModel { UpdateViewModel() }
+    LaunchedEffect(Unit) {
+        if (!UpdateViewModel.checkedThisLaunch) { UpdateViewModel.checkedThisLaunch = true; updates.check(quiet = true) }
+    }
+
     Scaffold(topBar = { TopAppBar(title = { Text("Workout") }) }) { pad ->
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (updates.state is UpdateState.Available || updates.state is UpdateState.Downloading) item { UpdateBanner(updates) }
             active?.let { w -> item { ActiveBanner(w, onOpenWorkout) } }
             item {
                 OutlinedButton(onClick = { start(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {

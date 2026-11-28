@@ -2,6 +2,7 @@ package com.workoutlog.app
 
 import android.app.Application
 import com.workoutlog.app.data.AppDatabase
+import com.workoutlog.app.data.BackupManager
 import com.workoutlog.app.data.HevyImporter
 import com.workoutlog.app.data.Repository
 import com.workoutlog.app.data.SettingsRepository
@@ -19,17 +20,30 @@ class WorkoutApp : Application() {
         private set
     lateinit var hevyImporter: HevyImporter
         private set
+    lateinit var backup: BackupManager
+        private set
+    lateinit var db: AppDatabase
+        private set
 
     override fun onCreate() {
         super.onCreate()
         settings = SettingsRepository(this)
-        val db = AppDatabase.create(this)
+        db = AppDatabase.create(this)
         repository = Repository(db, settings)
         hevyImporter = HevyImporter(db)
+        backup = BackupManager(this) { db }
         restTimer = RestTimer(this) {
             // Read at the moment the timer ends; DataStore reads are fast and local.
             val name = runBlocking { withTimeoutOrNull(500) { settings.current().restSound } }
             RestSound.from(name)
         }
+    }
+
+    /** Relaunches the app, used after restoring a backup so everything reloads from the new data. */
+    fun restart() {
+        val intent = packageManager.getLaunchIntentForPackage(packageName)!!
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(intent)
+        Runtime.getRuntime().exit(0)
     }
 }

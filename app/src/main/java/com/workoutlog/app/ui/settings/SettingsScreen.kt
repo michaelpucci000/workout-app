@@ -157,19 +157,11 @@ fun SettingsScreen() {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
             Section("Backup")
-            Text(
-                "Android Auto Backup is on: your data is restored automatically when you set up a new phone with the same Google account. " +
-                    "Google Drive backup and backup files arrive in a later update.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            BackupSection(settings)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            Text(
-                "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
-            )
+            Section("App")
+            UpdateRow()
         }
     }
     ImportDialogs(importing, importMessage) { importMessage = null }
@@ -220,4 +212,27 @@ private fun ClickRow(title: String, sub: String, onClick: () -> Unit) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun UpdateRow() {
+    val context = LocalContext.current
+    val vm = com.workoutlog.app.ui.appViewModel { com.workoutlog.app.ui.UpdateViewModel() }
+    val s = vm.state
+    val status = when (s) {
+        com.workoutlog.app.ui.UpdateState.Idle -> "Tap to check for a newer version."
+        com.workoutlog.app.ui.UpdateState.Checking -> "Checking…"
+        com.workoutlog.app.ui.UpdateState.UpToDate -> "You have the latest version."
+        is com.workoutlog.app.ui.UpdateState.Available -> "Version ${s.info.versionName} is available. Tap to install."
+        is com.workoutlog.app.ui.UpdateState.Downloading -> "Downloading… ${(s.progress * 100).toInt()}%"
+        is com.workoutlog.app.ui.UpdateState.Failed -> s.message
+    }
+    ClickRow("Version ${BuildConfig.VERSION_NAME}", status) {
+        when (s) {
+            is com.workoutlog.app.ui.UpdateState.Available -> vm.install(context, s.info)
+            is com.workoutlog.app.ui.UpdateState.Downloading, com.workoutlog.app.ui.UpdateState.Checking -> {}
+            else -> vm.check()
+        }
+    }
+    com.workoutlog.app.ui.InstallPermissionDialog(vm)
 }

@@ -20,7 +20,7 @@ class Converters {
         Exercise::class, Routine::class, RoutineExercise::class, RoutineSet::class,
         Workout::class, WorkoutExercise::class, WorkoutSet::class,
     ],
-    version = 2,
+    version = AppDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
@@ -32,6 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "workoutlog.db"
+        const val VERSION = 2
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)

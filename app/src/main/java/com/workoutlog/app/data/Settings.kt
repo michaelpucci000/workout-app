@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,9 @@ data class AppSettings(
     val batteryPromptShown: Boolean = false,
     val restSound: String = "CHIME",
     val weekStartsMonday: Boolean = false,
+    val driveEnabled: Boolean = false,
+    val lastDriveBackup: Long? = null,
+    val driveError: String? = null,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -29,6 +33,9 @@ class SettingsRepository(private val context: Context) {
         val batteryPrompt = booleanPreferencesKey("battery_prompt_shown")
         val restSound = stringPreferencesKey("rest_sound")
         val mondayFirst = booleanPreferencesKey("week_starts_monday")
+        val driveEnabled = booleanPreferencesKey("drive_enabled")
+        val lastDrive = longPreferencesKey("last_drive_backup")
+        val driveError = stringPreferencesKey("drive_error")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -39,6 +46,9 @@ class SettingsRepository(private val context: Context) {
             batteryPromptShown = p[Keys.batteryPrompt] ?: false,
             restSound = p[Keys.restSound] ?: "CHIME",
             weekStartsMonday = p[Keys.mondayFirst] ?: false,
+            driveEnabled = p[Keys.driveEnabled] ?: false,
+            lastDriveBackup = p[Keys.lastDrive],
+            driveError = p[Keys.driveError],
         )
     }
 
@@ -47,6 +57,14 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDefaultRest(seconds: Int) = context.dataStore.edit { it[Keys.rest] = seconds }
     suspend fun setRestEnabled(on: Boolean) = context.dataStore.edit { it[Keys.restEnabled] = on }
     suspend fun setAutoClearMoveUp(on: Boolean) = context.dataStore.edit { it[Keys.autoClear] = on }
+    suspend fun setDriveEnabled(on: Boolean) = context.dataStore.edit { it[Keys.driveEnabled] = on; it.remove(Keys.driveError) }
+
+    /** Records the outcome of a Drive backup: a success time, or an error to show in Settings. */
+    suspend fun setDriveResult(successAt: Long?, error: String?) = context.dataStore.edit {
+        if (successAt != null) it[Keys.lastDrive] = successAt
+        if (error != null) it[Keys.driveError] = error else it.remove(Keys.driveError)
+    }
+
     suspend fun setWeekStartsMonday(on: Boolean) = context.dataStore.edit { it[Keys.mondayFirst] = on }
     suspend fun setRestSound(name: String) = context.dataStore.edit { it[Keys.restSound] = name }
     suspend fun setBatteryPromptShown() = context.dataStore.edit { it[Keys.batteryPrompt] = true }

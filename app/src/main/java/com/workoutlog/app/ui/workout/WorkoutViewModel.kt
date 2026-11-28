@@ -39,7 +39,7 @@ sealed interface WorkoutUi {
  * Drives the active workout, or, when [editWorkoutId] is set, editing a finished workout
  * (no rest timer, no move-up chips, every set counts as done).
  */
-class WorkoutViewModel(app: WorkoutApp, val editWorkoutId: Long? = null) : ViewModel() {
+class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = null) : ViewModel() {
     val editing get() = editWorkoutId != null
     private val repo = app.repository
     private val settingsRepo = app.settings
@@ -189,6 +189,9 @@ class WorkoutViewModel(app: WorkoutApp, val editWorkoutId: Long? = null) : ViewM
     fun finish(then: (Long) -> Unit) = viewModelScope.launch {
         val f = current() ?: return@launch
         restTimer.skip()
-        then(repo.finishWorkout(f.workout.id).workoutId)
+        val id = repo.finishWorkout(f.workout.id).workoutId
+        // Back up to Google Drive in the background if it's turned on.
+        if (settings.value.driveEnabled) com.workoutlog.app.data.DriveBackup.schedule(app)
+        then(id)
     }
 }
