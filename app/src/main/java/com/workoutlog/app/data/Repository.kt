@@ -150,11 +150,15 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         }
     }
 
-    suspend fun addExercisesToWorkout(workoutId: Long, exerciseIds: List<Long>) = db.withTransaction {
+    /** [done] is used when editing a past workout, where every set counts as done. */
+    suspend fun addExercisesToWorkout(workoutId: Long, exerciseIds: List<Long>, done: Boolean = false) = db.withTransaction {
+        val workout = workouts.get(workoutId)
         var pos = (workouts.getFull(workoutId)?.exercises?.maxOfOrNull { it.workoutExercise.position } ?: -1) + 1
         exerciseIds.forEach { exId ->
             val weId = workouts.insertExercise(WorkoutExercise(workoutId = workoutId, exerciseId = exId, position = pos++))
-            workouts.insertSets(prefillSets(weId, exId, workoutId, emptyList()))
+            workouts.insertSets(prefillSets(weId, exId, workoutId, emptyList()).map {
+                if (done) it.copy(done = true, completedAt = workout?.finishedAt) else it
+            })
         }
     }
 
@@ -173,7 +177,7 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
 
     suspend fun setWorkoutSuperset(items: List<WorkoutExercise>) = workouts.updateExercises(items)
 
-    suspend fun addSet(we: WorkoutExerciseFull) = db.withTransaction {
+    suspend fun addSet(we: WorkoutExerciseFull, done: Boolean = false) = db.withTransaction {
         workouts.addSetDelta(we.workoutExercise.id, 1)
         val sets = we.orderedSets
         val last = sets.lastOrNull()
@@ -183,6 +187,8 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
                 position = (last?.position ?: -1) + 1,
                 setType = if (last?.setType == SetType.WARMUP) SetType.NORMAL else last?.setType ?: SetType.NORMAL,
                 weight = last?.weight, reps = last?.reps, durationSec = last?.durationSec, distance = last?.distance,
+                done = done,
+                completedAt = if (done) System.currentTimeMillis() else null,
             )
         )
     }
@@ -230,6 +236,30 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
     }
 
     suspend fun renameWorkout(w: Workout, name: String) = workouts.update(w.copy(name = name))
+
+    suspend fun setWorkoutTimes(workoutId: Long, startedAt: Long, finishedAt: Long) {
+        val w = workouts.get(workoutId) ?: return
+        workouts.update(w.copy(startedAt = startedAt, finishedAt = finishedAt))
+    }
+
+    // ---------- History & records ----------
+
+    fun observeFinishedWorkouts(): Flow<List<WorkoutFull>> = workouts.observeFinished()
+    fun observeHistorySets(exerciseId: Long): Flow<List<HistorySet>> = workouts.observeHistorySets(exerciseId)
+
+    /**
+     * Record-setting sets for the exercises in [workout], judged against all finished workouts
+     * plus [workout] itself (which may still be in progress).
+     */
+    suspend fun recordHits(workout: WorkoutFull): List<PrHit> {
+        val types = workout.exercises.associate { it.exercise.id to it.exercise.type }
+        if (types.isEmpty()) return emptyList()
+        val history = workouts.historySets(types.keys.toList())
+            .filter { it.workoutId != workout.workout.id }
+            .map { RecordSet(it.exerciseId, types.getValue(it.exerciseId), it.workoutId, it.startedAt, it.set) }
+        val current = recordRows(listOf(workout))
+        return RecordEngine.sweep(history + current).filter { it.workoutId == workout.workout.id }
+    }
 
     suspend fun discardWorkout(id: Long) = workouts.delete(id)
 
@@ -281,6 +311,10 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
             exercises = full.exercises.count { we -> we.sets.any { it.done } },
             routineId = full.workout.routineId,
         )
+    }
+
+    fun recordRows(list: List<WorkoutFull>): List<RecordSet> = list.flatMap { w ->
+        w.exercises.flatMap { we -> we.sets.map { RecordSet(we.exercise.id, we.exercise.type, w.workout.id, w.workout.startedAt, it) } }
     }
 
     data class SetCountChange(val exercise: String, val from: Int, val to: Int)

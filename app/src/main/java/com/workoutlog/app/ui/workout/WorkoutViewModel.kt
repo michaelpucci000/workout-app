@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.workoutlog.app.WorkoutApp
 import com.workoutlog.app.data.AppSettings
 import com.workoutlog.app.data.ExerciseType
+import com.workoutlog.app.data.PrType
+import com.workoutlog.app.ui.describeSet
+import kotlinx.coroutines.flow.MutableSharedFlow
 import com.workoutlog.app.data.SetType
 import com.workoutlog.app.data.WorkoutExerciseFull
 import com.workoutlog.app.data.WorkoutFull
@@ -32,13 +35,17 @@ sealed interface WorkoutUi {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
+/**
+ * Drives the active workout, or, when [editWorkoutId] is set, editing a finished workout
+ * (no rest timer, no move-up chips, every set counts as done).
+ */
+class WorkoutViewModel(app: WorkoutApp, val editWorkoutId: Long? = null) : ViewModel() {
+    val editing get() = editWorkoutId != null
     private val repo = app.repository
     private val settingsRepo = app.settings
     val restTimer = app.restTimer
 
-    val ui: StateFlow<WorkoutUi> = repo.observeActiveWorkout()
-        .map { it?.id }
+    val ui: StateFlow<WorkoutUi> = (if (editWorkoutId != null) flowOf(editWorkoutId) else repo.observeActiveWorkout().map { it?.id })
         .distinctUntilChanged()
         .flatMapLatest { id -> if (id == null) flowOf(WorkoutUi.None) else repo.observeWorkout(id).map { f -> f?.let { WorkoutUi.Active(it) } ?: WorkoutUi.None } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WorkoutUi.Loading)
@@ -53,6 +60,35 @@ class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
         .distinctUntilChanged()
         .mapLatest { (workoutId, ids) -> ids.associateWith { repo.lastSets(it, workoutId) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /** Sets in this workout that are personal records, with what kind. */
+    val records: StateFlow<Map<Long, List<PrType>>> = ui
+        .map { (it as? WorkoutUi.Active)?.full }
+        .filterNotNull()
+        .mapLatest { f -> repo.recordHits(f).groupBy({ it.setId }, { it.type }) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /** New PR messages to celebrate, shown one at a time. */
+    val celebrations = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    private var celebrated: Set<Pair<Long, PrType>>? = null
+
+    init {
+        // Celebrate records the moment a checked set beats the old best.
+        if (editWorkoutId == null) viewModelScope.launch {
+            records.collect { map ->
+                val now = map.flatMap { (id, types) -> types.map { id to it } }.toSet()
+                val before = celebrated
+                celebrated = now
+                if (before == null) return@collect // records already there when the screen opened
+                val full = current() ?: return@collect
+                (now - before).forEach { (setId, type) ->
+                    val we = full.exercises.firstOrNull { e -> e.sets.any { it.id == setId } } ?: return@forEach
+                    val set = we.sets.first { it.id == setId }
+                    celebrations.tryEmit("New PR · ${we.exercise.name}: ${type.label} (${describeSet(we.exercise.type, set)})")
+                }
+            }
+        }
+    }
 
     /** Asks the screen to show the battery optimization prompt once. */
     val showBatteryPrompt = MutableStateFlow(false)
@@ -105,7 +141,7 @@ class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
         repo.updateSetValues(set, prev.weight, prev.reps, prev.durationSec, prev.distance)
     }
 
-    fun addSet(we: WorkoutExerciseFull) = viewModelScope.launch { repo.addSet(we) }
+    fun addSet(we: WorkoutExerciseFull) = viewModelScope.launch { repo.addSet(we, done = editing) }
     fun deleteSet(set: WorkoutSet) = viewModelScope.launch { repo.deleteSet(set) }
     fun moveSet(we: WorkoutExerciseFull, set: WorkoutSet, delta: Int) = viewModelScope.launch { repo.moveSet(we, set, delta) }
 
@@ -113,7 +149,7 @@ class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
     fun setRest(exerciseId: Long, seconds: Int?) = viewModelScope.launch { repo.setRest(exerciseId, seconds) }
     fun setMoveUp(routineExerciseId: Long, on: Boolean) = viewModelScope.launch { repo.setMoveUp(routineExerciseId, on) }
 
-    fun addExercises(ids: List<Long>) = viewModelScope.launch { current()?.let { repo.addExercisesToWorkout(it.workout.id, ids) } }
+    fun addExercises(ids: List<Long>) = viewModelScope.launch { current()?.let { repo.addExercisesToWorkout(it.workout.id, ids, done = editing) } }
     fun removeExercise(weId: Long) = viewModelScope.launch {
         val list = current()?.ordered?.map { it.workoutExercise } ?: return@launch
         val idx = list.indexOfFirst { it.id == weId }
@@ -140,12 +176,14 @@ class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
         repo.setWorkoutSuperset(unlinkSuperset(list, list.indexOfFirst { it.id == weId }, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) }))
     }
 
+    fun setTimes(start: Long, end: Long) = viewModelScope.launch { current()?.let { repo.setWorkoutTimes(it.workout.id, start, end) } }
+
     fun rename(name: String) = viewModelScope.launch { current()?.let { repo.renameWorkout(it.workout, name) } }
 
     /** The screen closes itself once the active workout disappears. */
     fun discard() = viewModelScope.launch {
         current()?.let { repo.discardWorkout(it.workout.id) }
-        restTimer.skip()
+        if (!editing) restTimer.skip()
     }
 
     fun finish(then: (Long) -> Unit) = viewModelScope.launch {

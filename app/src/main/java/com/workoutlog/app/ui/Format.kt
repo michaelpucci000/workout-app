@@ -37,3 +37,30 @@ fun describeSet(type: ExerciseType, s: WorkoutSet): String = when (type) {
     ExerciseType.DURATION -> fmtDuration(s.durationSec ?: 0)
     ExerciseType.DISTANCE_TIME -> "${fmtNum(s.distance)} mi · ${fmtDuration(s.durationSec ?: 0)}"
 }
+
+private val zone get() = java.time.ZoneId.systemDefault()
+private fun local(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone)
+private fun pattern(p: String) = java.time.format.DateTimeFormatter.ofPattern(p, java.util.Locale.getDefault())
+
+/** "Mon, Nov 24, 2026 · 7:17 AM" */
+fun fmtDateTime(ms: Long): String = local(ms).format(pattern("EEE, MMM d, yyyy · h:mm a"))
+
+/** "Monday, Nov 24" (adds the year when it isn't this year). */
+fun fmtDayHeader(ms: Long): String {
+    val d = local(ms)
+    return if (d.year == java.time.LocalDate.now().year) d.format(pattern("EEEE, MMM d")) else d.format(pattern("EEEE, MMM d, yyyy"))
+}
+
+/** "Nov 24, 2026" */
+fun fmtDate(ms: Long): String = local(ms).format(pattern("MMM d, yyyy"))
+
+/** "Nov 24" or "Nov '24" for chart axes. */
+fun fmtShortDate(ms: Long, withYear: Boolean): String = local(ms).format(pattern(if (withYear) "MMM ''yy" else "MMM d"))
+
+fun fmtTime(ms: Long): String = local(ms).format(pattern("h:mm a"))
+
+/** "1h 12m" or "45m" */
+fun fmtDurationShort(ms: Long): String {
+    val m = (ms / 60000).toInt()
+    return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
+}

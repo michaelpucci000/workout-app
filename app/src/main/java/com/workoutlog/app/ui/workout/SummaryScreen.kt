@@ -10,7 +10,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.workoutlog.app.data.PrHit
 import com.workoutlog.app.data.Repository
 import com.workoutlog.app.data.WorkoutFull
 import com.workoutlog.app.data.WorkoutSummary
@@ -44,12 +51,14 @@ class SummaryViewModel(private val repo: Repository, private val workoutId: Long
         private set
     var changes by mutableStateOf<Repository.RoutineChanges?>(null)
         private set
+    var prs by mutableStateOf<List<PrHit>>(emptyList())
+        private set
     var routineUpdated by mutableStateOf(false)
         private set
 
     init {
         viewModelScope.launch {
-            repo.getWorkout(workoutId)?.let { full = it; summary = repo.summarize(it) }
+            repo.getWorkout(workoutId)?.let { full = it; summary = repo.summarize(it); prs = repo.recordHits(it) }
             changes = repo.routineChanges(workoutId)
         }
     }
@@ -76,6 +85,7 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
             item {
                 Text(s.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
+            if (vm.prs.isNotEmpty()) item { RecordsCard(full, vm.prs) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Stat("Duration", fmtElapsed(s.durationMs), Modifier.weight(1f))
@@ -102,6 +112,29 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
             }
             item {
                 Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordsCard(full: WorkoutFull, prs: List<PrHit>) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.EmojiEvents, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.tertiary)
+                Spacer(Modifier.width(10.dp))
+                val n = prs.size
+                Text(
+                    "$n new personal record${if (n == 1) "" else "s"}",
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                )
+            }
+            val names = full.exercises.associate { it.exercise.id to it.exercise }
+            prs.groupBy { it.exerciseId }.forEach { (exId, hits) ->
+                val ex = names[exId] ?: return@forEach
+                Text(ex.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                hits.forEach { Text("${it.type.label}: ${describeSet(ex.type, it.set)}", style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }

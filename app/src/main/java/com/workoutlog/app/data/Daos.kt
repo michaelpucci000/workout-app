@@ -87,6 +87,35 @@ interface RoutineDao {
 
 @Dao
 interface WorkoutDao {
+    @Transaction
+    @Query("SELECT * FROM workouts WHERE finishedAt IS NOT NULL ORDER BY startedAt DESC")
+    fun observeFinished(): Flow<List<WorkoutFull>>
+
+    /** Every done set of these exercises in finished workouts, oldest first. */
+    @Query(
+        """
+        SELECT ws.*, we.exerciseId AS exerciseId, w.id AS workoutId, w.startedAt AS startedAt, w.name AS workoutName
+        FROM workout_sets ws
+        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
+        JOIN workouts w ON w.id = we.workoutId
+        WHERE we.exerciseId IN (:exerciseIds) AND ws.done = 1 AND w.finishedAt IS NOT NULL
+        ORDER BY w.startedAt, we.position, ws.position
+        """
+    )
+    suspend fun historySets(exerciseIds: List<Long>): List<HistorySet>
+
+    @Query(
+        """
+        SELECT ws.*, we.exerciseId AS exerciseId, w.id AS workoutId, w.startedAt AS startedAt, w.name AS workoutName
+        FROM workout_sets ws
+        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
+        JOIN workouts w ON w.id = we.workoutId
+        WHERE we.exerciseId = :exerciseId AND ws.done = 1 AND w.finishedAt IS NOT NULL
+        ORDER BY w.startedAt, we.position, ws.position
+        """
+    )
+    fun observeHistorySets(exerciseId: Long): Flow<List<HistorySet>>
+
     @Query("SELECT COUNT(*) FROM workouts WHERE startedAt = :startedAt AND name = :name")
     suspend fun countAt(startedAt: Long, name: String): Int
 

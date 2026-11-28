@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -32,7 +33,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.workoutlog.app.ui.AppTheme
+import com.workoutlog.app.ui.exercises.ExerciseDetailScreen
 import com.workoutlog.app.ui.exercises.ExerciseEditScreen
+import com.workoutlog.app.ui.history.HistoryScreen
+import com.workoutlog.app.ui.history.WorkoutDetailScreen
 import com.workoutlog.app.ui.exercises.ExerciseListScreen
 import com.workoutlog.app.ui.home.HomeScreen
 import com.workoutlog.app.ui.routines.RoutineEditScreen
@@ -53,6 +57,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val tabs = listOf(
     Tab("home", "Workout", Icons.Filled.FitnessCenter),
+    Tab("history", "History", Icons.Filled.History),
     Tab("exercises", "Exercises", Icons.AutoMirrored.Filled.List),
     Tab("settings", "Settings", Icons.Filled.Settings),
 )
@@ -90,7 +95,34 @@ private fun AppNav(resumeActive: Boolean) {
                 HomeScreen(onOpenWorkout = { nav.navigate("workout") }, onEditRoutine = { nav.navigate("routine/$it") })
             }
             composable("exercises") {
-                ExerciseListScreen(onOpen = { nav.navigate("exercise/$it") }, onNew = { nav.navigate("exercise/0") })
+                ExerciseListScreen(onOpen = { nav.navigate("exercise/detail/$it") }, onNew = { nav.navigate("exercise/0") })
+            }
+            composable("history") {
+                HistoryScreen(onOpenWorkout = { nav.navigate("history/$it") })
+            }
+            composable("history/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                val id = it.arguments!!.getLong("id")
+                WorkoutDetailScreen(
+                    id, onBack = { nav.popBackStack() },
+                    onEdit = { nav.navigate("workout/edit/$id") },
+                    onOpenExercise = { ex -> nav.navigate("exercise/detail/$ex") },
+                )
+            }
+            composable("workout/edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                WorkoutScreen(
+                    onBack = { nav.popBackStack() },
+                    onFinished = {},
+                    onOpenExercise = { ex -> nav.navigate("exercise/detail/$ex") },
+                    editWorkoutId = it.arguments!!.getLong("id"),
+                )
+            }
+            composable("exercise/detail/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                val id = it.arguments!!.getLong("id")
+                ExerciseDetailScreen(
+                    id, onBack = { nav.popBackStack() },
+                    onEdit = { nav.navigate("exercise/$id") },
+                    onOpenWorkout = { w -> nav.navigate("history/$w") },
+                )
             }
             composable("settings") { SettingsScreen() }
             composable("exercise/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
@@ -103,6 +135,7 @@ private fun AppNav(resumeActive: Boolean) {
                 WorkoutScreen(
                     onBack = { nav.popBackStack() },
                     onFinished = { id -> nav.navigate("summary/$id") { popUpTo("home") } },
+                    onOpenExercise = { ex -> nav.navigate("exercise/detail/$ex") },
                 )
             }
             composable("summary/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {

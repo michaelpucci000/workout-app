@@ -186,3 +186,12 @@ data class WorkoutFull(
 ) {
     val ordered get() = exercises.sortedBy { it.workoutExercise.position }
 }
+
+/** A done set together with the exercise and workout it belongs to. */
+data class HistorySet(
+    @Embedded val set: WorkoutSet,
+    val exerciseId: Long,
+    val workoutId: Long,
+    val startedAt: Long,
+    val workoutName: String,
+)

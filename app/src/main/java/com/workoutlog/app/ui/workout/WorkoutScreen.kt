@@ -39,6 +39,7 @@ import androidx.compose.material.icons.automirrored.filled.StickyNote2
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
@@ -57,6 +58,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workoutlog.app.data.ExerciseType
+import com.workoutlog.app.data.PrType
 import com.workoutlog.app.data.WorkoutExerciseFull
 import com.workoutlog.app.data.WorkoutSet
 import com.workoutlog.app.timer.RestState
@@ -96,6 +101,7 @@ import com.workoutlog.app.ui.exercises.ExercisePickerDialog
 import com.workoutlog.app.ui.exercises.ExerciseThumb
 import com.workoutlog.app.ui.exercises.PhotoViewer
 import com.workoutlog.app.ui.exercises.REST_CHOICES
+import com.workoutlog.app.ui.fmtDateTime
 import com.workoutlog.app.ui.fmtElapsed
 import com.workoutlog.app.ui.fmtRest
 import com.workoutlog.app.ui.routines.SupersetPickDialog
@@ -106,8 +112,18 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkoutScreen(onBack: () -> Unit, onFinished: (Long) -> Unit) {
-    val vm = appViewModel { WorkoutViewModel(it) }
+fun WorkoutScreen(
+    onBack: () -> Unit,
+    onFinished: (Long) -> Unit,
+    onOpenExercise: (Long) -> Unit = {},
+    editWorkoutId: Long? = null,
+) {
+    val vm = appViewModel(key = "workout-${editWorkoutId ?: "active"}") { WorkoutViewModel(it, editWorkoutId) }
+    val editing = editWorkoutId != null
+    val records by vm.records.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { vm.celebrations.collect { snackbar.showSnackbar(it, withDismissAction = true) } }
+    var editingTimes by remember { mutableStateOf(false) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val previous by vm.previous.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -128,11 +144,12 @@ fun WorkoutScreen(onBack: () -> Unit, onFinished: (Long) -> Unit) {
     // Ask for notification permission so the rest timer can alert (Android 13+).
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (!editing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     val full = (ui as? WorkoutUi.Active)?.full
     if (ui is WorkoutUi.None && !finishing) {
+        // Workout finished elsewhere, discarded or deleted: leave.
         LaunchedEffect(Unit) { onBack() }
         return
     }
@@ -146,23 +163,45 @@ fun WorkoutScreen(onBack: () -> Unit, onFinished: (Long) -> Unit) {
                 title = {
                     Column(Modifier.clickable { renaming = true }) {
                         Text(full.workout.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                        ElapsedText(full.workout.startedAt)
+                        if (editing) Text(
+                            fmtDateTime(full.workout.startedAt), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        ) else ElapsedText(full.workout.startedAt)
                     }
                 },
                 actions = {
-                    Button(onClick = { confirmFinish = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Finish") }
+                    if (editing) Button(onClick = onBack, modifier = Modifier.heightIn(min = 44.dp)) { Text("Done") }
+                    else Button(onClick = { confirmFinish = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Finish") }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text("Rename workout") }, onClick = { menu = false; renaming = true })
+                            if (editing) DropdownMenuItem(text = { Text("Change date & time") }, onClick = { menu = false; editingTimes = true })
                             if (ordered.size > 1) DropdownMenuItem(text = { Text("Reorder exercises") }, onClick = { menu = false; reordering = true })
-                            DropdownMenuItem(text = { Text("Discard workout") }, onClick = { menu = false; confirmDiscard = true })
+                            DropdownMenuItem(
+                                text = { Text(if (editing) "Delete workout" else "Discard workout") },
+                                onClick = { menu = false; confirmDiscard = true },
+                            )
                         }
                     }
                 },
             )
         },
-        bottomBar = { rest?.let { RestBar(it, vm.restTimer::adjust, vm.restTimer::skip) } },
+        bottomBar = { if (!editing) rest?.let { RestBar(it, vm.restTimer::adjust, vm.restTimer::skip) } },
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                Snackbar(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    dismissAction = { TextButton(onClick = { data.dismiss() }) { Text("OK") } },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.EmojiEvents, null); Spacer(Modifier.width(10.dp))
+                        Text(data.visuals.message, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        },
     ) { pad ->
         LazyColumn(
             Modifier.padding(pad).fillMaxSize().imePadding(),
@@ -187,6 +226,9 @@ fun WorkoutScreen(onBack: () -> Unit, onFinished: (Long) -> Unit) {
                     onSuperset = { supersetFor = we },
                     onRest = { restFor = we },
                     onPhoto = { photo = we.exercise.photoPath },
+                    onOpen = { onOpenExercise(we.exercise.id) },
+                    records = records,
+                    editing = editing,
                 )
             }
             item {
@@ -196,7 +238,7 @@ fun WorkoutScreen(onBack: () -> Unit, onFinished: (Long) -> Unit) {
             }
             item {
                 TextButton(onClick = { confirmDiscard = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text("Discard workout", color = MaterialTheme.colorScheme.error)
+                    Text(if (editing) "Delete workout" else "Discard workout", color = MaterialTheme.colorScheme.error)
                 }
             }
             item { Spacer(Modifier.height(48.dp)) }
@@ -265,12 +307,22 @@ fun WorkoutScreen(onBack: () -> Unit, onFinished: (Long) -> Unit) {
     }
     if (confirmDiscard) AlertDialog(
         onDismissRequest = { confirmDiscard = false },
-        title = { Text("Discard workout?") },
-        text = { Text("Everything logged in this workout will be deleted.") },
-        confirmButton = { TextButton(onClick = { confirmDiscard = false; vm.discard() }) { Text("Discard", color = MaterialTheme.colorScheme.error) } },
+        title = { Text(if (editing) "Delete workout?" else "Discard workout?") },
+        text = { Text(if (editing) "This workout and its sets will be permanently deleted." else "Everything logged in this workout will be deleted.") },
+        confirmButton = {
+            TextButton(onClick = { confirmDiscard = false; vm.discard() }) {
+                Text(if (editing) "Delete" else "Discard", color = MaterialTheme.colorScheme.error)
+            }
+        },
         dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Cancel") } },
     )
-    if (batteryPrompt) BatteryPrompt(onDone = vm::batteryPromptHandled)
+    if (batteryPrompt && !editing) BatteryPrompt(onDone = vm::batteryPromptHandled)
+    if (editingTimes) EditTimesDialog(
+        startedAt = full.workout.startedAt,
+        finishedAt = full.workout.finishedAt ?: full.workout.startedAt,
+        onDismiss = { editingTimes = false },
+        onSave = { start, end -> vm.setTimes(start, end); editingTimes = false },
+    )
 }
 
 @Composable
@@ -291,6 +343,9 @@ private fun ExerciseCard(
     onSuperset: () -> Unit,
     onRest: () -> Unit,
     onPhoto: () -> Unit,
+    onOpen: () -> Unit,
+    records: Map<Long, List<PrType>>,
+    editing: Boolean,
 ) {
     val extra = LocalExtraColors.current
     val ex = we.exercise
@@ -308,7 +363,8 @@ private fun ExerciseCard(
                     Spacer(Modifier.width(10.dp))
                     Column(
                         Modifier.weight(1f).combinedClickable(
-                            onClick = {}, onLongClick = onReorder, onLongClickLabel = "Reorder exercises",
+                            onClick = onOpen, onClickLabel = "Exercise history and charts",
+                            onLongClick = onReorder, onLongClickLabel = "Reorder exercises",
                         ).padding(vertical = 6.dp),
                     ) {
                         Text(ex.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -331,8 +387,8 @@ private fun ExerciseCard(
                 // Notes: always visible, edited inline, saved on every keystroke.
                 NotesField(ex.notes) { vm.setNotes(ex.id, it) }
 
-                // Move-up flag and rest timer chips
-                Row(
+                // Move-up flag and rest timer chips (not when editing a past workout)
+                if (!editing) Row(
                     Modifier.padding(horizontal = 12.dp).padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -369,16 +425,19 @@ private fun ExerciseCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Header("SET", Modifier.width(44.dp))
-                    Header("PREVIOUS", Modifier.weight(1.3f))
+                    if (!editing) Header("PREVIOUS", Modifier.weight(1.3f))
                     valueHeaders(ex.type).forEach { Header(it, Modifier.weight(1f)) }
-                    Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
+                    if (!editing) Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    } else Spacer(Modifier.width(8.dp))
                 }
                 val sets = we.orderedSets
                 val numbers = setNumbers(sets.map { it.setType })
                 sets.forEachIndexed { i, set ->
-                    SetRow(we, set, numbers[i], previous.getOrNull(i), ex.type, vm, isFirst = i == 0, isLast = i == sets.lastIndex)
+                    SetRow(
+                        we, set, numbers[i], previous.getOrNull(i), ex.type, vm, isFirst = i == 0, isLast = i == sets.lastIndex,
+                        isRecord = records[set.id].orEmpty().isNotEmpty(), editing = editing,
+                    )
                 }
                 TextButton(
                     onClick = { vm.addSet(we) },
@@ -405,26 +464,35 @@ private fun SetRow(
     vm: WorkoutViewModel,
     isFirst: Boolean,
     isLast: Boolean,
+    isRecord: Boolean,
+    editing: Boolean,
 ) {
     val extra = LocalExtraColors.current
     val values = SetValues(set.weight, set.reps, set.durationSec, set.distance)
-    val fieldBg = if (set.done) extra.doneRow else MaterialTheme.colorScheme.surfaceContainerHigh
+    val green = set.done && !editing
+    val fieldBg = if (green) extra.doneRow else MaterialTheme.colorScheme.surfaceContainerHigh
     Row(
         Modifier.fillMaxWidth()
-            .background(if (set.done) extra.doneRow else MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(if (green) extra.doneRow else MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        SetTypeButton(
-            number, set.setType, { vm.setType(set, it) }, Modifier.width(44.dp),
-            extraActions = buildList {
-                if (!isFirst) add("Move set up" to { vm.moveSet(we, set, -1) })
-                if (!isLast) add("Move set down" to { vm.moveSet(we, set, 1) })
-                add("Delete set" to { vm.deleteSet(set) })
-            },
-        )
-        Text(
+        Box(Modifier.width(44.dp)) {
+            SetTypeButton(
+                number, set.setType, { vm.setType(set, it) }, Modifier.fillMaxWidth(),
+                extraActions = buildList {
+                    if (!isFirst) add("Move set up" to { vm.moveSet(we, set, -1) })
+                    if (!isLast) add("Move set down" to { vm.moveSet(we, set, 1) })
+                    add("Delete set" to { vm.deleteSet(set) })
+                },
+            )
+            if (isRecord) Icon(
+                Icons.Filled.EmojiEvents, "Personal record",
+                Modifier.size(16.dp).align(Alignment.TopEnd), tint = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        if (!editing) Text(
             prev?.let { describeSet(type, it) } ?: "-",
             modifier = Modifier.weight(1.3f).clickable(enabled = prev != null) { prev?.let { vm.copyPrevious(set, it) } }
                 .padding(vertical = 12.dp),
@@ -437,7 +505,7 @@ private fun SetRow(
             type, values, { vm.setValues(set, it) }, background = fieldBg,
             placeholders = prev?.let { SetValues(it.weight, it.reps, it.durationSec, it.distance) },
         )
-        DoneButton(set.done) { vm.toggleDone(we, set) }
+        if (!editing) DoneButton(set.done) { vm.toggleDone(we, set) } else Spacer(Modifier.width(2.dp))
     }
 }
 

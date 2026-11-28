@@ -212,6 +212,16 @@ class RepositoryTest {
         assertEquals(3, repo.getRoutine(routineId)!!.exercises.single().sets.size)
     }
 
+    @Test fun recordHitsSeeTheWorkoutInProgress(): Unit = runBlocking {
+        val (_, routineId) = routineWithBench()
+        val w1 = repo.startWorkout(routineId); doAll(w1); repo.finishWorkout(w1)
+        val w2 = repo.startWorkout(routineId)
+        val set = repo.getWorkout(w2)!!.ordered.single().orderedSets[1]
+        repo.updateSet(set.copy(weight = 150.0, done = true))
+        val hits = repo.recordHits(repo.getWorkout(w2)!!)
+        assertTrue(hits.any { it.setId == set.id && it.type == com.workoutlog.app.data.PrType.WEIGHT })
+    }
+
     @Test fun notesAreSharedThroughTheExercise(): Unit = runBlocking {
         val (bench, routineId) = routineWithBench()
         val w = repo.startWorkout(routineId)

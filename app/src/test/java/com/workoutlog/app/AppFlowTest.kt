@@ -80,5 +80,17 @@ class AppFlowTest {
         // The routine card shows the move-up badge for the flagged exercise.
         waitFor("Push Day")
         waitFor("Bench Press")
+
+        // History: timeline, workout detail, exercise charts.
+        click("History")
+        waitFor("Timeline")
+        click("Push Day")
+        waitFor("Sets")
+        click("Bench Press")
+        waitFor("Charts")
+        click("Records")
+        waitFor("Heaviest weight")
+        click("History", last = true)
+        waitFor("Push Day")
     }
 }
