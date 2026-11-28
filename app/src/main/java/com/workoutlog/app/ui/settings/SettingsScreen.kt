@@ -92,6 +92,14 @@ fun SettingsScreen() {
 
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+            Section("Appearance")
+            DropdownField(
+                "Style", com.workoutlog.app.ui.AppStyle.from(settings.style), com.workoutlog.app.ui.AppStyle.entries, { it.label },
+                { scope.launch { app.settings.setStyle(it.name) } },
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
             Section("Rest timer")
             SwitchRow("Start rest timer when a set is checked", settings.restTimerEnabled) {
                 scope.launch { app.settings.setRestEnabled(it) }

@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.history
 
 import androidx.compose.foundation.background
+import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +106,7 @@ private fun Timeline(cards: List<WorkoutCard>, onOpen: (Long) -> Unit) {
 @Composable
 fun WorkoutCardView(card: WorkoutCard, onClick: () -> Unit) {
     val w = card.full.workout
-    Card(
+    DecoCard(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth(),

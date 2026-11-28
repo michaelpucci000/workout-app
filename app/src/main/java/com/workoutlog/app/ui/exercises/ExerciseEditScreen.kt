@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.exercises
 
 import android.net.Uri
+import com.workoutlog.app.ui.DecoShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -164,12 +165,12 @@ fun ExerciseEditScreen(id: Long, onBack: () -> Unit) {
                 ExerciseThumb(vm.photoPath, size = 96, onClick = { viewPhoto = true })
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
+                        OutlinedButton(shape = DecoShape, onClick = {
                             cameraUri = Photos.cameraUri(context).also { camera.launch(it) }
                         }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.size(6.dp)); Text("Camera")
                         }
-                        OutlinedButton(onClick = {
+                        OutlinedButton(shape = DecoShape, onClick = {
                             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Icon(Icons.Filled.PhotoLibrary, null); Spacer(Modifier.size(6.dp)); Text("Gallery")
@@ -198,7 +199,7 @@ fun ExerciseEditScreen(id: Long, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(24.dp))
-            Button(
+            Button(shape = DecoShape, 
                 enabled = vm.name.isNotBlank(), onClick = { vm.save(onBack) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text("Save") }

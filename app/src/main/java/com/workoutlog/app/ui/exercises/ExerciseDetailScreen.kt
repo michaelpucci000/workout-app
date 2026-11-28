@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.exercises
 
 import androidx.compose.foundation.clickable
+import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -181,7 +182,7 @@ private fun ChartsTab(d: ExerciseDetail) {
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+            DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text(metric.label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (points.isEmpty()) Text("No data in this range.", Modifier.padding(vertical = 24.dp))
@@ -204,7 +205,7 @@ private fun ChartsTab(d: ExerciseDetail) {
 
 @Composable
 private fun SmallStat(label: String, value: String, modifier: Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    DecoCard(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -283,7 +284,7 @@ private fun RecordsTab(d: ExerciseDetail) {
 private fun HistoryTab(d: ExerciseDetail, onOpenWorkout: (Long) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(d.history, key = { it.first().workoutId }) { sets ->
-            Card(
+            DecoCard(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier.fillMaxWidth().clickable { onOpenWorkout(sets.first().workoutId) },
             ) {

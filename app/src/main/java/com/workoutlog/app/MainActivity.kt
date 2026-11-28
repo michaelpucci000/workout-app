@@ -32,7 +32,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.workoutlog.app.ui.AppStyle
 import com.workoutlog.app.ui.AppTheme
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.map
 import com.workoutlog.app.ui.exercises.ExerciseDetailScreen
 import com.workoutlog.app.ui.exercises.ExerciseEditScreen
 import com.workoutlog.app.ui.history.HistoryScreen
@@ -49,7 +52,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val resumeActive = savedInstanceState == null
-        setContent { AppTheme { AppNav(resumeActive) } }
+        val settings = (application as WorkoutApp).settings
+        setContent {
+            // The chosen style (Settings, Appearance); nothing is drawn until it has loaded.
+            val style by settings.settings.map { AppStyle.from(it.style) }.collectAsState(initial = null)
+            style?.let { AppTheme(it) { AppNav(resumeActive) } }
+        }
     }
 }
 

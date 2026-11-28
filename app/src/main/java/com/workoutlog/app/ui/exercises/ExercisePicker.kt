@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.exercises
 
 import androidx.compose.foundation.layout.Arrangement
+import com.workoutlog.app.ui.DecoShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,7 +79,7 @@ fun ExercisePickerDialog(
                     )
                 },
                 bottomBar = {
-                    if (!single) Button(
+                    if (!single) Button(shape = DecoShape, 
                         enabled = selected.isNotEmpty(),
                         onClick = { onPicked(selected.toList()) },
                         modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp),

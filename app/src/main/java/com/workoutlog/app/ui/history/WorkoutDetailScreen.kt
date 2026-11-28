@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.history
 
 import androidx.compose.foundation.clickable
+import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -124,7 +125,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
                 if (full.workout.notes.isNotBlank()) Text(full.workout.notes, Modifier.padding(top = 8.dp))
             }
             items(full.ordered, key = { it.workoutExercise.id }) { we ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(
                             we.exercise.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,

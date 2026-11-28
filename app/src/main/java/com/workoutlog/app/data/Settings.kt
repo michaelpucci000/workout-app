@@ -23,6 +23,7 @@ data class AppSettings(
     val driveEnabled: Boolean = false,
     val lastDriveBackup: Long? = null,
     val driveError: String? = null,
+    val style: String = "GILDED",
 )
 
 class SettingsRepository(private val context: Context) {
@@ -36,6 +37,7 @@ class SettingsRepository(private val context: Context) {
         val driveEnabled = booleanPreferencesKey("drive_enabled")
         val lastDrive = longPreferencesKey("last_drive_backup")
         val driveError = stringPreferencesKey("drive_error")
+        val style = stringPreferencesKey("app_style")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -49,6 +51,7 @@ class SettingsRepository(private val context: Context) {
             driveEnabled = p[Keys.driveEnabled] ?: false,
             lastDriveBackup = p[Keys.lastDrive],
             driveError = p[Keys.driveError],
+            style = p[Keys.style] ?: "GILDED",
         )
     }
 
@@ -57,6 +60,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDefaultRest(seconds: Int) = context.dataStore.edit { it[Keys.rest] = seconds }
     suspend fun setRestEnabled(on: Boolean) = context.dataStore.edit { it[Keys.restEnabled] = on }
     suspend fun setAutoClearMoveUp(on: Boolean) = context.dataStore.edit { it[Keys.autoClear] = on }
+    suspend fun setStyle(name: String) = context.dataStore.edit { it[Keys.style] = name }
     suspend fun setDriveEnabled(on: Boolean) = context.dataStore.edit { it[Keys.driveEnabled] = on; it.remove(Keys.driveError) }
 
     /** Records the outcome of a Drive backup: a success time, or an error to show in Settings. */

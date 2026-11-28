@@ -1,6 +1,8 @@
 package com.workoutlog.app.ui.workout
 
 import android.Manifest
+import com.workoutlog.app.ui.DecoShape
+import com.workoutlog.app.ui.DecoCard
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -89,7 +91,10 @@ import com.workoutlog.app.data.PrType
 import com.workoutlog.app.data.WorkoutExerciseFull
 import com.workoutlog.app.data.WorkoutSet
 import com.workoutlog.app.timer.RestState
+import com.workoutlog.app.ui.Diamond
+import com.workoutlog.app.ui.DecoRule
 import com.workoutlog.app.ui.LocalExtraColors
+import com.workoutlog.app.ui.gilded
 import com.workoutlog.app.ui.MoveUpBadge
 import com.workoutlog.app.ui.ReorderDialog
 import com.workoutlog.app.ui.ReorderEntry
@@ -156,6 +161,7 @@ fun WorkoutScreen(
     }
     if (full == null) return
     val ordered = full.ordered
+    val isGilded = gilded
 
     Scaffold(
         // The whole screen sits above the keyboard, so the rest bar stays visible while typing.
@@ -173,8 +179,8 @@ fun WorkoutScreen(
                     }
                 },
                 actions = {
-                    if (editing) Button(onClick = onBack, modifier = Modifier.heightIn(min = 44.dp)) { Text("Done") }
-                    else Button(onClick = { confirmFinish = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Finish") }
+                    if (editing) Button(shape = DecoShape, onClick = onBack, modifier = Modifier.heightIn(min = 44.dp)) { Text("Done") }
+                    else Button(shape = DecoShape, onClick = { confirmFinish = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Finish") }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -211,6 +217,7 @@ fun WorkoutScreen(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (isGilded) item { DecoRule() }
             if (ordered.isEmpty()) item {
                 Text(
                     "Add your first exercise to get started.",
@@ -235,7 +242,7 @@ fun WorkoutScreen(
                 )
             }
             item {
-                FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                FilledTonalButton(shape = DecoShape, onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercises")
                 }
             }
@@ -356,7 +363,7 @@ private fun ExerciseCard(
     val group = we.workoutExercise.supersetGroup
     var menu by remember { mutableStateOf(false) }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+    DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             if (group != null) Box(Modifier.width(5.dp).fillMaxHeight().background(extra.superset[group % extra.superset.size]))
             Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
@@ -370,7 +377,11 @@ private fun ExerciseCard(
                             onLongClick = onReorder, onLongClickLabel = "Reorder exercises",
                         ).padding(vertical = 6.dp),
                     ) {
-                        Text(ex.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            ex.name, style = MaterialTheme.typography.titleMedium,
+                            fontWeight = if (gilded) FontWeight.Normal else FontWeight.Bold,
+                            color = if (gilded) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                        )
                         if (group != null) Text(
                             "Superset ${supersetLetter(group)}", style = MaterialTheme.typography.labelMedium,
                             color = extra.superset[group % extra.superset.size],
@@ -402,7 +413,7 @@ private fun ExerciseCard(
                                 MoveUpBadge(text = "Move up weight")
                             }
                         } else {
-                            OutlinedButton(
+                            OutlinedButton(shape = DecoShape, 
                                 onClick = { vm.setMoveUp(re.id, true) },
                                 contentPadding = PaddingValues(horizontal = 10.dp),
                                 modifier = Modifier.heightIn(min = 40.dp),
@@ -412,7 +423,7 @@ private fun ExerciseCard(
                             }
                         }
                     }
-                    OutlinedButton(
+                    OutlinedButton(shape = DecoShape, 
                         onClick = onRest, contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier.heightIn(min = 40.dp),
                     ) {
@@ -515,6 +526,17 @@ private fun SetRow(
 @Composable
 private fun DoneButton(done: Boolean, onClick: () -> Unit) {
     val extra = LocalExtraColors.current
+    if (gilded) {
+        // A diamond that fills green when the set is done.
+        Box(Modifier.size(52.dp).clickable(onClick = onClick, onClickLabel = if (done) "Mark not done" else "Mark done"), contentAlignment = Alignment.Center) {
+            Diamond(36.dp, if (done) extra.done else extra.giltDim, filled = done)
+            Icon(
+                Icons.Filled.Check, if (done) "Mark not done" else "Mark done", Modifier.size(18.dp),
+                tint = if (done) extra.onDone else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
     Box(Modifier.size(52.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(40.dp).background(
@@ -574,6 +596,7 @@ private fun RestBar(state: RestState, onAdjust: (Int) -> Unit, onSkip: () -> Uni
     val remaining = state.remainingMs(now)
     Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, modifier = Modifier.testTag("rest-bar")) {
         Column {
+            if (gilded) DecoRule()
             LinearProgressIndicator(
                 progress = { (remaining / (state.totalSeconds * 1000f)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
@@ -585,13 +608,13 @@ private fun RestBar(state: RestState, onAdjust: (Int) -> Unit, onSkip: () -> Uni
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(onClick = { onAdjust(-15) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("-15s") }
+                OutlinedButton(shape = DecoShape, onClick = { onAdjust(-15) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("-15s") }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Rest", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(fmtElapsed(remaining + 999), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(onClick = { onAdjust(15) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("+15s") }
-                Button(onClick = onSkip, modifier = Modifier.heightIn(min = 52.dp)) { Text("Skip") }
+                OutlinedButton(shape = DecoShape, onClick = { onAdjust(15) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("+15s") }
+                Button(shape = DecoShape, onClick = onSkip, modifier = Modifier.heightIn(min = 52.dp)) { Text("Skip") }
             }
         }
     }

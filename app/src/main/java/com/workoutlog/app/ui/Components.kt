@@ -32,6 +32,18 @@ inline fun <reified VM : ViewModel> appViewModel(key: String? = null, crossinlin
 /** The "Move up" reminder badge shown on routines and exercise cards. */
 @Composable
 fun MoveUpBadge(modifier: Modifier = Modifier, text: String = "Move up") {
+    if (gilded) {
+        // A notched gold ribbon.
+        Row(
+            modifier.background(LocalExtraColors.current.gilt, RibbonShape).padding(horizontal = 16.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(Icons.Filled.ArrowUpward, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+        }
+        return
+    }
     Row(
         modifier
             .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(6.dp))

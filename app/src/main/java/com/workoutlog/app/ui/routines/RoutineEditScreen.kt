@@ -1,6 +1,8 @@
 package com.workoutlog.app.ui.routines
 
 import androidx.activity.compose.BackHandler
+import com.workoutlog.app.ui.DecoShape
+import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -204,12 +206,12 @@ fun RoutineEditScreen(routineId: Long, onBack: () -> Unit) {
                 )
             }
             item {
-                FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                FilledTonalButton(shape = DecoShape, onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercises")
                 }
             }
             item {
-                Button(
+                Button(shape = DecoShape, 
                     enabled = vm.name.isNotBlank(), onClick = { vm.save(onBack) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text("Save routine") }
@@ -269,7 +271,7 @@ private fun RoutineExerciseCard(
     val extra = LocalExtraColors.current
     var menu by remember { mutableStateOf(false) }
     val type = item.exercise.type
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+    DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             item.supersetGroup?.let { g ->
                 Box(Modifier.width(5.dp).fillMaxHeight().background(extra.superset[g % extra.superset.size]))

@@ -1,6 +1,7 @@
 package com.workoutlog.app.ui.workout
 
 import androidx.compose.foundation.layout.Arrangement
+import com.workoutlog.app.ui.DecoShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -50,10 +51,10 @@ fun EditTimesDialog(startedAt: Long, finishedAt: Long, onDismiss: () -> Unit, on
         title = { Text("Date & time") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                OutlinedButton(shape = DecoShape, onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text("Date: ${fmtDate(startMs())}")
                 }
-                OutlinedButton(onClick = { pickTime = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                OutlinedButton(shape = DecoShape, onClick = { pickTime = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text("Start: ${fmtTime(startMs())}")
                 }
                 OutlinedTextField(

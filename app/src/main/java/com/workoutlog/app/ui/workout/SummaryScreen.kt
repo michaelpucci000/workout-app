@@ -1,6 +1,8 @@
 package com.workoutlog.app.ui.workout
 
 import androidx.compose.foundation.layout.Arrangement
+import com.workoutlog.app.ui.DecoShape
+import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -94,7 +96,7 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
                 }
             }
             items(full.ordered) { we ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(we.exercise.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         we.orderedSets.forEachIndexed { i, set ->
@@ -111,7 +113,7 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
                 item { RoutineChangesCard(c, vm.routineUpdated, vm::updateRoutine) }
             }
             item {
-                Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
+                Button(shape = DecoShape, onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
             }
         }
     }
@@ -119,7 +121,7 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
 
 @Composable
 private fun RecordsCard(full: WorkoutFull, prs: List<PrHit>) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+    DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.EmojiEvents, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.tertiary)
@@ -142,7 +144,7 @@ private fun RecordsCard(full: WorkoutFull, prs: List<PrHit>) {
 
 @Composable
 private fun RoutineChangesCard(c: Repository.RoutineChanges, updated: Boolean, onUpdate: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+    DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text("You changed \"${c.routineName}\"", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Column(Modifier.padding(vertical = 8.dp)) {
@@ -154,7 +156,7 @@ private fun RoutineChangesCard(c: Repository.RoutineChanges, updated: Boolean, o
                 "Only these changes are saved. Exercises and sets you skipped stay in the routine.",
                 style = MaterialTheme.typography.bodySmall,
             )
-            Button(
+            Button(shape = DecoShape, 
                 onClick = onUpdate, enabled = !updated,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
             ) { Text(if (updated) "Routine updated" else "Update routine") }
@@ -164,7 +166,7 @@ private fun RoutineChangesCard(c: Repository.RoutineChanges, updated: Boolean, o
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    DecoCard(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

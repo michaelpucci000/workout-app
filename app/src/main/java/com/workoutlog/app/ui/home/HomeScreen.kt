@@ -1,6 +1,8 @@
 package com.workoutlog.app.ui.home
 
 import androidx.compose.foundation.clickable
+import com.workoutlog.app.ui.DecoShape
+import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +57,9 @@ import com.workoutlog.app.data.Repository
 import com.workoutlog.app.data.RoutineFull
 import com.workoutlog.app.data.Workout
 import com.workoutlog.app.ui.MoveUpBadge
+import com.workoutlog.app.ui.DecoRule
+import com.workoutlog.app.ui.Sunburst
+import com.workoutlog.app.ui.gilded
 import com.workoutlog.app.ui.UpdateBanner
 import com.workoutlog.app.ui.UpdateState
 import com.workoutlog.app.ui.UpdateViewModel
@@ -100,16 +105,23 @@ fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
         if (!UpdateViewModel.checkedThisLaunch) { UpdateViewModel.checkedThisLaunch = true; updates.check(quiet = true) }
     }
 
+    val isGilded = gilded
     Scaffold(topBar = { TopAppBar(title = { Text("Workout") }) }) { pad ->
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (isGilded) item {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Sunburst()
+                    DecoRule(Modifier.padding(top = 6.dp))
+                }
+            }
             if (updates.state is UpdateState.Available || updates.state is UpdateState.Downloading) item { UpdateBanner(updates) }
             active?.let { w -> item { ActiveBanner(w, onOpenWorkout) } }
             item {
-                OutlinedButton(onClick = { start(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                OutlinedButton(shape = DecoShape, onClick = { start(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text("Start empty workout")
                 }
             }
@@ -182,7 +194,7 @@ fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
 private fun ActiveBanner(w: Workout, onOpen: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(w.id) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    Card(
+    DecoCard(
         onClick = onOpen,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         modifier = Modifier.fillMaxWidth(),
@@ -193,7 +205,7 @@ private fun ActiveBanner(w: Workout, onOpen: () -> Unit) {
                 Text(w.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(fmtElapsed(now - w.startedAt), style = MaterialTheme.typography.bodyMedium)
             }
-            Button(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Resume") }
+            Button(shape = DecoShape, onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Resume") }
         }
     }
 }
@@ -211,7 +223,7 @@ private fun RoutineCard(
     var menu by remember { mutableStateOf(false) }
     val ordered = r.ordered
     val flagged = ordered.filter { it.routineExercise.moveUp }
-    Card(
+    DecoCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit),
     ) {
@@ -242,7 +254,7 @@ private fun RoutineCard(
                     flagged.forEach { MoveUpBadge(text = it.exercise.name) }
                 }
             }
-            FilledTonalButton(
+            FilledTonalButton(shape = DecoShape, 
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, end = 12.dp).heightIn(min = 52.dp),
             ) {

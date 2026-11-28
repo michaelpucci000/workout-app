@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -83,7 +84,9 @@ fun SetTypeButton(
     extraActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     var open by remember { mutableStateOf(false) }
-    Box(modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        // Gilded: the set number sits inside a diamond.
+        if (gilded) Diamond(24.dp, LocalExtraColors.current.giltDim, filled = false)
         TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
             Text(
                 if (type == SetType.NORMAL) number.toString() else type.short,

@@ -78,14 +78,14 @@ fun UpdateBanner(vm: UpdateViewModel) {
     val context = LocalContext.current
     val s = vm.state
     val info = (s as? UpdateState.Available)?.info ?: (s as? UpdateState.Downloading)?.info ?: return
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
+    DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Update available", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text("Version ${info.versionName}", style = MaterialTheme.typography.bodyMedium)
                 }
-                Button(
+                Button(shape = DecoShape, 
                     onClick = { vm.install(context, info) }, enabled = s !is UpdateState.Downloading,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(if (s is UpdateState.Downloading) "Downloading…" else "Install") }
