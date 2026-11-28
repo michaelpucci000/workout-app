@@ -54,6 +54,10 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            System.getProperty("hevy.file")?.let { test.systemProperty("hevy.file", it) }
+            test.testLogging.showStandardStreams = true
+        }
     }
 
     buildFeatures {

@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -26,6 +31,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -42,7 +48,9 @@ import com.workoutlog.app.data.AppSettings
 import com.workoutlog.app.ui.exercises.DropdownField
 import com.workoutlog.app.ui.exercises.REST_CHOICES
 import com.workoutlog.app.ui.fmtRest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @SuppressLint("BatteryLife")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +64,29 @@ fun SettingsScreen() {
     LifecycleResumeEffect(Unit) { resumeTick++; onPauseOrDispose {} }
     val pm = context.getSystemService(PowerManager::class.java)
     val unrestricted = remember(resumeTick) { pm.isIgnoringBatteryOptimizations(context.packageName) }
+
+    var importing by remember { mutableStateOf(false) }
+    var importMessage by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val pickHevy = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        importing = true
+        scope.launch {
+            importMessage = try {
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
+                }
+                val r = withContext(Dispatchers.IO) { app.hevyImporter.import(text) }
+                "Import complete" to buildString {
+                    append("Imported ${r.workouts} workouts (${r.sets} sets).")
+                    if (r.newExercises > 0) append(" Added ${r.newExercises} new exercises to your list.")
+                    if (r.skippedDuplicates > 0) append(" Skipped ${r.skippedDuplicates} workouts that were already imported.")
+                }
+            } catch (e: Exception) {
+                "Import failed" to (e.message ?: "Could not read that file.")
+            }
+            importing = false
+        }
+    }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -97,10 +128,17 @@ fun SettingsScreen() {
             ) { scope.launch { app.settings.setAutoClearMoveUp(it) } }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
+            Section("Import")
+            ClickRow(
+                "Import from Hevy",
+                "Pick the workouts CSV from Hevy (Settings, Export & Import Data, Export workouts). Safe to run again: workouts already imported are skipped.",
+            ) { pickHevy.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream")) }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
             Section("Backup")
             Text(
                 "Android Auto Backup is on: your data is restored automatically when you set up a new phone with the same Google account. " +
-                    "Google Drive backup, export and import arrive in a later update.",
+                    "Google Drive backup and backup files arrive in a later update.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
@@ -112,6 +150,25 @@ fun SettingsScreen() {
                 modifier = Modifier.padding(16.dp),
             )
         }
+    }
+    ImportDialogs(importing, importMessage) { importMessage = null }
+}
+
+@Composable
+private fun ImportDialogs(importing: Boolean, message: Pair<String, String>?, onDismiss: () -> Unit) {
+    if (importing) AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Importing…") },
+        text = { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(); Spacer(Modifier.width(16.dp)); Text("This takes a few seconds.") } },
+        confirmButton = {},
+    )
+    message?.let { (title, body) ->
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(title) },
+            text = { Text(body) },
+            confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        )
     }
 }
 

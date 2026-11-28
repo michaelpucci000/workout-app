@@ -19,6 +19,9 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE id = :id")
     suspend fun get(id: Long): Exercise?
 
+    @Query("SELECT * FROM exercises WHERE deleted = 0")
+    suspend fun getAll(): List<Exercise>
+
     @Insert
     suspend fun insert(exercise: Exercise): Long
 
@@ -84,6 +87,9 @@ interface RoutineDao {
 
 @Dao
 interface WorkoutDao {
+    @Query("SELECT COUNT(*) FROM workouts WHERE startedAt = :startedAt AND name = :name")
+    suspend fun countAt(startedAt: Long, name: String): Int
+
     @Query("SELECT * FROM workouts WHERE finishedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
     fun observeActive(): Flow<Workout?>
 
