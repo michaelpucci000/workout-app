@@ -67,6 +67,8 @@ import java.util.Locale
 fun HistoryScreen(onOpenWorkout: (Long) -> Unit) {
     val vm = appViewModel { HistoryViewModel(it.repository) }
     val data by vm.data.collectAsStateWithLifecycle()
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.workoutlog.app.WorkoutApp
+    val settings by app.settings.settings.collectAsStateWithLifecycle(com.workoutlog.app.data.AppSettings())
     var tab by rememberSaveable { mutableStateOf(0) }
 
     Scaffold(topBar = { TopAppBar(title = { Text("History") }) }) { pad ->
@@ -85,7 +87,7 @@ fun HistoryScreen(onOpenWorkout: (Long) -> Unit) {
                 EmptyHint("No workouts yet", "Finished workouts show up here.")
                 return@Column
             }
-            if (tab == 0) Timeline(d.cards, onOpenWorkout) else CalendarView(d.cards, onOpenWorkout)
+            if (tab == 0) Timeline(d.cards, onOpenWorkout) else CalendarView(d.cards, settings.weekStartsMonday, onOpenWorkout)
         }
     }
 }
@@ -155,7 +157,7 @@ private fun MiniStat(label: String, value: String, trophy: Boolean = false) {
 }
 
 @Composable
-private fun CalendarView(cards: List<WorkoutCard>, onOpen: (Long) -> Unit) {
+private fun CalendarView(cards: List<WorkoutCard>, mondayFirst: Boolean, onOpen: (Long) -> Unit) {
     val zone = ZoneId.systemDefault()
     val byDay = cards.groupBy { Instant.ofEpochMilli(it.full.workout.startedAt).atZone(zone).toLocalDate() }
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
@@ -187,7 +189,7 @@ private fun CalendarView(cards: List<WorkoutCard>, onOpen: (Long) -> Unit) {
             }
         }
         item {
-            MonthGrid(ym, byDay.keys, selectedDay) { day ->
+            MonthGrid(ym, byDay.keys, selectedDay, if (mondayFirst) DayOfWeek.MONDAY else DayOfWeek.SUNDAY) { day ->
                 val list = byDay[day].orEmpty()
                 when {
                     list.size == 1 -> onOpen(list.first().full.workout.id)
@@ -207,8 +209,7 @@ private fun CalendarView(cards: List<WorkoutCard>, onOpen: (Long) -> Unit) {
 }
 
 @Composable
-private fun MonthGrid(ym: YearMonth, workoutDays: Set<LocalDate>, selected: LocalDate?, onDay: (LocalDate) -> Unit) {
-    val firstDow = DayOfWeek.SUNDAY
+private fun MonthGrid(ym: YearMonth, workoutDays: Set<LocalDate>, selected: LocalDate?, firstDow: DayOfWeek, onDay: (LocalDate) -> Unit) {
     val lead = (ym.atDay(1).dayOfWeek.value - firstDow.value + 7) % 7
     val days = ym.lengthOfMonth()
     val today = LocalDate.now()

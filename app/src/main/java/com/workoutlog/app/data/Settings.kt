@@ -18,6 +18,7 @@ data class AppSettings(
     val autoClearMoveUp: Boolean = false,
     val batteryPromptShown: Boolean = false,
     val restSound: String = "CHIME",
+    val weekStartsMonday: Boolean = false,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -27,6 +28,7 @@ class SettingsRepository(private val context: Context) {
         val autoClear = booleanPreferencesKey("auto_clear_move_up")
         val batteryPrompt = booleanPreferencesKey("battery_prompt_shown")
         val restSound = stringPreferencesKey("rest_sound")
+        val mondayFirst = booleanPreferencesKey("week_starts_monday")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -36,6 +38,7 @@ class SettingsRepository(private val context: Context) {
             autoClearMoveUp = p[Keys.autoClear] ?: false,
             batteryPromptShown = p[Keys.batteryPrompt] ?: false,
             restSound = p[Keys.restSound] ?: "CHIME",
+            weekStartsMonday = p[Keys.mondayFirst] ?: false,
         )
     }
 
@@ -44,6 +47,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDefaultRest(seconds: Int) = context.dataStore.edit { it[Keys.rest] = seconds }
     suspend fun setRestEnabled(on: Boolean) = context.dataStore.edit { it[Keys.restEnabled] = on }
     suspend fun setAutoClearMoveUp(on: Boolean) = context.dataStore.edit { it[Keys.autoClear] = on }
+    suspend fun setWeekStartsMonday(on: Boolean) = context.dataStore.edit { it[Keys.mondayFirst] = on }
     suspend fun setRestSound(name: String) = context.dataStore.edit { it[Keys.restSound] = name }
     suspend fun setBatteryPromptShown() = context.dataStore.edit { it[Keys.batteryPrompt] = true }
 }

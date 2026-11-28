@@ -143,6 +143,12 @@ fun SettingsScreen() {
             ) { scope.launch { app.settings.setAutoClearMoveUp(it) } }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
+            Section("Calendar")
+            SwitchRow("Start weeks on Monday", settings.weekStartsMonday) {
+                scope.launch { app.settings.setWeekStartsMonday(it) }
+            }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
             Section("Import")
             ClickRow(
                 "Import from Hevy",
