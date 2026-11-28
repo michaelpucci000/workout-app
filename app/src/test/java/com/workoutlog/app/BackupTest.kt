@@ -85,7 +85,7 @@ class BackupTest {
         try {
             val r = HevyImporter(fresh).import(csv)
             assertEquals(2, r.workouts)
-            assertEquals(4, r.sets)
+            assertEquals(5, r.sets) // 2 sets, then 2 pre-filled from last time + 1 added
         } finally {
             fresh.close()
         }
