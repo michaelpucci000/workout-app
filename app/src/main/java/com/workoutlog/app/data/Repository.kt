@@ -158,14 +158,23 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         }
     }
 
-    suspend fun removeWorkoutExercise(weId: Long) = workouts.deleteExercise(weId)
+    /** Removes an exercise; if it came from the routine, remembers that I removed it on purpose. */
+    suspend fun removeWorkoutExercise(weId: Long) = db.withTransaction {
+        val we = workouts.getExercise(weId) ?: return@withTransaction
+        we.routineExerciseId?.let { reId ->
+            val w = workouts.get(we.workoutId) ?: return@let
+            workouts.update(w.copy(removedRoutineExercises = (w.removedRoutineExerciseIds + reId).joinToString(",")))
+        }
+        workouts.deleteExercise(weId)
+    }
 
     suspend fun reorderWorkoutExercises(ordered: List<WorkoutExercise>) =
         workouts.updateExercises(ordered.mapIndexed { i, we -> we.copy(position = i) })
 
     suspend fun setWorkoutSuperset(items: List<WorkoutExercise>) = workouts.updateExercises(items)
 
-    suspend fun addSet(we: WorkoutExerciseFull) {
+    suspend fun addSet(we: WorkoutExerciseFull) = db.withTransaction {
+        workouts.addSetDelta(we.workoutExercise.id, 1)
         val sets = we.orderedSets
         val last = sets.lastOrNull()
         workouts.insertSet(
@@ -206,7 +215,10 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         workouts.updateSet(updated)
         updated
     }
-    suspend fun deleteSet(set: WorkoutSet) = workouts.deleteSet(set)
+    suspend fun deleteSet(set: WorkoutSet) = db.withTransaction {
+        workouts.addSetDelta(set.workoutExerciseId, -1)
+        workouts.deleteSet(set)
+    }
 
     suspend fun moveSet(we: WorkoutExerciseFull, set: WorkoutSet, delta: Int) {
         val list = we.orderedSets.toMutableList()
@@ -271,22 +283,80 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         )
     }
 
-    /** Replaces the routine's exercises and planned sets with what was done in this workout. */
-    suspend fun updateRoutineFromWorkout(workoutId: Long) {
+    data class SetCountChange(val exercise: String, val from: Int, val to: Int)
+
+    /** Changes I made by hand to the routine's structure during a workout. */
+    data class RoutineChanges(
+        val routineName: String,
+        val added: List<String>,
+        val removed: List<String>,
+        val setCounts: List<SetCountChange>,
+    ) {
+        val isEmpty get() = added.isEmpty() && removed.isEmpty() && setCounts.isEmpty()
+    }
+
+    private fun newSetCount(planned: Int, delta: Int) = (planned + delta).coerceAtLeast(1)
+
+    /** Null when the workout wasn't started from a routine (or the routine is gone). */
+    suspend fun routineChanges(workoutId: Long): RoutineChanges? {
+        val full = workouts.getFull(workoutId) ?: return null
+        val routine = full.workout.routineId?.let { routines.getFull(it) } ?: return null
+        val slots = routine.exercises.associateBy { it.routineExercise.id }
+        val removedIds = full.workout.removedRoutineExerciseIds
+        return RoutineChanges(
+            routineName = routine.routine.name,
+            added = full.ordered.filter { it.workoutExercise.routineExerciseId == null }.map { it.exercise.name },
+            removed = routine.ordered.filter { it.routineExercise.id in removedIds }.map { it.exercise.name },
+            setCounts = full.ordered.mapNotNull { we ->
+                val slot = slots[we.workoutExercise.routineExerciseId] ?: return@mapNotNull null
+                val planned = slot.sets.size
+                val now = newSetCount(planned, we.workoutExercise.setDelta)
+                if (now == planned) null else SetCountChange(we.exercise.name, planned, now)
+            },
+        )
+    }
+
+    /**
+     * Applies only what I changed by hand: exercises I added or removed and sets I added or
+     * deleted. Exercises and sets I just didn't get to stay in the routine untouched.
+     */
+    suspend fun applyRoutineChanges(workoutId: Long) {
         val full = workouts.getFull(workoutId) ?: return
         val routineId = full.workout.routineId ?: return
         val routine = routines.getFull(routineId) ?: return
-        val existingIds = routine.exercises.map { it.routineExercise.id }.toSet()
-        val drafts = full.ordered.map { we ->
-            val reId = we.workoutExercise.routineExerciseId?.takeIf { it in existingIds } ?: 0L
-            DraftExercise(
-                routineExerciseId = reId,
-                exerciseId = we.exercise.id,
-                supersetGroup = we.workoutExercise.supersetGroup,
-                moveUp = routine.exercises.firstOrNull { it.routineExercise.id == reId }?.routineExercise?.moveUp ?: false,
-                sets = we.orderedSets.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) },
+        val removedIds = full.workout.removedRoutineExerciseIds
+        val deltas = full.exercises.mapNotNull { we -> we.workoutExercise.routineExerciseId?.let { it to we.workoutExercise.setDelta } }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+
+        fun draftSet(s: RoutineSet) = DraftSet(s.setType, s.weight, s.reps, s.durationSec, s.distance)
+
+        val result = routine.ordered.filter { it.routineExercise.id !in removedIds }.map { slot ->
+            val planned = slot.sets.sortedBy { it.position }.map(::draftSet)
+            val delta = deltas[slot.routineExercise.id] ?: 0
+            val sets = when {
+                delta > 0 -> planned + List(delta) { planned.lastOrNull()?.copy(setType = SetType.NORMAL) ?: DraftSet() }
+                delta < 0 -> planned.take(newSetCount(planned.size, delta))
+                else -> planned
+            }
+            DraftExercise(slot.routineExercise.id, slot.exercise.id, slot.routineExercise.supersetGroup, slot.routineExercise.moveUp, sets)
+        }.toMutableList()
+
+        // Each added exercise goes right after the routine exercise that came before it in the workout.
+        var anchor = -1
+        for (we in full.ordered) {
+            val reId = we.workoutExercise.routineExerciseId
+            if (reId != null) {
+                val idx = result.indexOfFirst { it.routineExerciseId == reId }
+                if (idx >= 0) anchor = idx
+                continue
+            }
+            val added = DraftExercise(
+                0, we.exercise.id, null, false,
+                we.orderedSets.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) }.ifEmpty { listOf(DraftSet()) },
             )
+            result.add(anchor + 1, added)
+            anchor += 1
         }
-        saveRoutine(routineId, routine.routine.name, drafts)
+        saveRoutine(routineId, routine.routine.name, result)
     }
 }

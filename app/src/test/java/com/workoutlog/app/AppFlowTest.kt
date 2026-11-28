@@ -65,13 +65,16 @@ class AppFlowTest {
         click("Not now")
         click("Move up next time")
         waitFor("Move up weight")
+        click("Add set")
 
         // Finish.
         click("Finish")
         waitFor("Finish workout?")
         click("Finish", last = true)
         waitFor("Workout complete")
-        waitFor("Update routine with today's changes")
+        waitFor("Bench Press: 3 → 4 sets")
+        click("Update routine")
+        waitFor("Routine updated")
         click("Done")
 
         // The routine card shows the move-up badge for the flagged exercise.

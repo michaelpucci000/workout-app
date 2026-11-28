@@ -1,5 +1,6 @@
 package com.workoutlog.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -99,7 +100,13 @@ data class Workout(
     /** Null while the workout is in progress. */
     val finishedAt: Long? = null,
     val notes: String = "",
-)
+    /** Routine slots I removed by hand during this workout, comma separated ids. */
+    @ColumnInfo(defaultValue = "")
+    val removedRoutineExercises: String = "",
+) {
+    val removedRoutineExerciseIds: Set<Long>
+        get() = removedRoutineExercises.split(',').mapNotNull { it.trim().toLongOrNull() }.toSet()
+}
 
 @Entity(
     tableName = "workout_exercises",
@@ -117,6 +124,9 @@ data class WorkoutExercise(
     val supersetGroup: Int? = null,
     /** The routine slot this came from, so the move-up flag can be shown and toggled. */
     val routineExerciseId: Long? = null,
+    /** Sets I added (+) or deleted (-) by hand. Sets left unchecked don't count. */
+    @ColumnInfo(defaultValue = "0")
+    val setDelta: Int = 0,
 )
 
 @Entity(

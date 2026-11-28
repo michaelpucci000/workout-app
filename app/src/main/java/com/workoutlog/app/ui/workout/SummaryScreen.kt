@@ -15,7 +15,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -43,17 +42,20 @@ class SummaryViewModel(private val repo: Repository, private val workoutId: Long
         private set
     var summary by mutableStateOf<WorkoutSummary?>(null)
         private set
+    var changes by mutableStateOf<Repository.RoutineChanges?>(null)
+        private set
     var routineUpdated by mutableStateOf(false)
         private set
 
     init {
         viewModelScope.launch {
             repo.getWorkout(workoutId)?.let { full = it; summary = repo.summarize(it) }
+            changes = repo.routineChanges(workoutId)
         }
     }
 
     fun updateRoutine() = viewModelScope.launch {
-        repo.updateRoutineFromWorkout(workoutId)
+        repo.applyRoutineChanges(workoutId)
         routineUpdated = true
     }
 }
@@ -95,15 +97,34 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
                     }
                 }
             }
-            if (s.routineId != null) item {
-                OutlinedButton(
-                    onClick = vm::updateRoutine, enabled = !vm.routineUpdated,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) { Text(if (vm.routineUpdated) "Routine updated" else "Update routine with today's changes") }
+            vm.changes?.takeIf { !it.isEmpty }?.let { c ->
+                item { RoutineChangesCard(c, vm.routineUpdated, vm::updateRoutine) }
             }
             item {
                 Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
             }
+        }
+    }
+}
+
+@Composable
+private fun RoutineChangesCard(c: Repository.RoutineChanges, updated: Boolean, onUpdate: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text("You changed \"${c.routineName}\"", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.padding(vertical = 8.dp)) {
+                c.added.forEach { Text("+  Added $it") }
+                c.removed.forEach { Text("−  Removed $it") }
+                c.setCounts.forEach { Text("${it.exercise}: ${it.from} → ${it.to} sets") }
+            }
+            Text(
+                "Only these changes are saved. Exercises and sets you skipped stay in the routine.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(
+                onClick = onUpdate, enabled = !updated,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
+            ) { Text(if (updated) "Routine updated" else "Update routine") }
         }
     }
 }

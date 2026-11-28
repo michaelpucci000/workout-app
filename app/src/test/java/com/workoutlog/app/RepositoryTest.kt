@@ -150,17 +150,66 @@ class RepositoryTest {
         assertTrue(after.ordered[1].routineExercise.moveUp)
     }
 
-    @Test fun updateRoutineFromWorkoutCopiesSets(): Unit = runBlocking {
+    @Test fun routineUpdateOnlyAppliesManualChanges(): Unit = runBlocking {
+        val (bench, routineId) = routineWithBench()
+        val squat = repo.saveExercise(Exercise(name = "Squat"))
+        val dips = repo.saveExercise(Exercise(name = "Dips", type = ExerciseType.BODYWEIGHT_REPS))
+        val fly = repo.saveExercise(Exercise(name = "Fly"))
+        val routine = repo.getRoutine(routineId)!!
+        val benchSlot = routine.exercises.single().routineExercise
+        repo.saveRoutine(
+            routineId, "Push Day",
+            listOf(
+                Repository.DraftExercise(benchSlot.id, bench, null, true, routine.exercises.single().sets.map { Repository.DraftSet(it.setType, it.weight, it.reps) }),
+                Repository.DraftExercise(0, squat, null, false, List(3) { Repository.DraftSet(weight = 225.0, reps = 5) }),
+                Repository.DraftExercise(0, dips, null, false, List(3) { Repository.DraftSet(reps = 10) }),
+            ),
+        )
+
+        val w = repo.startWorkout(routineId)
+        var full = repo.getWorkout(w)!!
+        val (wBench, wSquat, wDips) = full.ordered
+        // Bench: add a set, and only check two of the four. Squat: delete one set, check one.
+        repo.addSet(wBench)
+        repo.deleteSet(wSquat.orderedSets.last())
+        // Dips: removed on purpose. Fly: added after bench.
+        repo.removeWorkoutExercise(wDips.workoutExercise.id)
+        repo.addExercisesToWorkout(w, listOf(fly))
+        full = repo.getWorkout(w)!!
+        val wFly = full.ordered.last()
+        repo.reorderWorkoutExercises(listOf(full.ordered[0], wFly, full.ordered[1]).map { it.workoutExercise })
+        full = repo.getWorkout(w)!!
+        full.ordered[0].orderedSets.take(2).forEach { repo.updateSet(it.copy(done = true)) }
+        full.ordered[1].orderedSets.forEach { repo.updateSet(it.copy(done = true, weight = 30.0)) }
+        full.ordered[2].orderedSets.take(1).forEach { repo.updateSet(it.copy(done = true)) }
+        repo.finishWorkout(w)
+
+        val changes = repo.routineChanges(w)!!
+        assertEquals(listOf("Fly"), changes.added)
+        assertEquals(listOf("Dips"), changes.removed)
+        assertEquals(
+            listOf(Repository.SetCountChange("Bench Press", 3, 4), Repository.SetCountChange("Squat", 3, 2)),
+            changes.setCounts,
+        )
+
+        repo.applyRoutineChanges(w)
+        val after = repo.getRoutine(routineId)!!.ordered
+        assertEquals(listOf("Bench Press", "Fly", "Squat"), after.map { it.exercise.name })
+        assertEquals(listOf(4, 1, 2), after.map { it.sets.size })
+        assertEquals(benchSlot.id, after[0].routineExercise.id)
+        assertTrue(after[0].routineExercise.moveUp)
+        assertEquals(30.0, after[1].sets.single().weight)
+    }
+
+    @Test fun noChangesWhenSetsAreJustSkipped(): Unit = runBlocking {
         val (_, routineId) = routineWithBench()
         val w = repo.startWorkout(routineId)
-        val we = repo.getWorkout(w)!!.ordered.single()
-        repo.addSet(we)
-        doAll(w, weight = 145.0)
+        val set = repo.getWorkout(w)!!.ordered.single().orderedSets.first()
+        repo.updateSet(set.copy(done = true))
         repo.finishWorkout(w)
-        repo.updateRoutineFromWorkout(w)
-        val sets = repo.getRoutine(routineId)!!.exercises.single().sets.sortedBy { it.position }
-        assertEquals(4, sets.size)
-        assertTrue(sets.all { it.weight == 145.0 })
+        assertTrue(repo.routineChanges(w)!!.isEmpty)
+        repo.applyRoutineChanges(w)
+        assertEquals(3, repo.getRoutine(routineId)!!.exercises.single().sets.size)
     }
 
     @Test fun notesAreSharedThroughTheExercise(): Unit = runBlocking {

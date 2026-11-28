@@ -125,6 +125,15 @@ interface WorkoutDao {
     @Query("DELETE FROM workout_exercises WHERE id = :id")
     suspend fun deleteExercise(id: Long)
 
+    @Query("SELECT * FROM workout_exercises WHERE id = :id")
+    suspend fun getExercise(id: Long): WorkoutExercise?
+
+    @Query("UPDATE workout_exercises SET setDelta = setDelta + :delta WHERE id = :id")
+    suspend fun addSetDelta(id: Long, delta: Int)
+
+    @Query("SELECT * FROM workouts WHERE id = :id")
+    suspend fun get(id: Long): Workout?
+
     @Insert
     suspend fun insertSet(set: WorkoutSet): Long
 
