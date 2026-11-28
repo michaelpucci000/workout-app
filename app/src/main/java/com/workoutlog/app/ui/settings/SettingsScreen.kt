@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workoutlog.app.BuildConfig
 import com.workoutlog.app.WorkoutApp
 import com.workoutlog.app.data.AppSettings
+import com.workoutlog.app.timer.RestSound
+import com.workoutlog.app.timer.RestSoundPlayer
 import com.workoutlog.app.ui.exercises.DropdownField
 import com.workoutlog.app.ui.exercises.REST_CHOICES
 import com.workoutlog.app.ui.fmtRest
@@ -101,6 +103,19 @@ fun SettingsScreen() {
             )
             Text(
                 "Each exercise can override this from its rest chip in a workout or in the exercise editor.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            DropdownField(
+                "Sound when rest ends", RestSound.from(settings.restSound), RestSound.entries, { it.label },
+                { sound ->
+                    scope.launch { app.settings.setRestSound(sound.name) }
+                    RestSoundPlayer.play(context, sound, force = true)
+                },
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            Text(
+                "Picking a sound plays a preview. The phone always vibrates; the sound is skipped when the phone is on silent or vibrate.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )

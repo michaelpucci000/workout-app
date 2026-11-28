@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -82,7 +83,9 @@ private fun AppNav(resumeActive: Boolean) {
             }
         },
     ) { pad ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).consumeWindowInsets(pad)) {
+        NavHost(nav, startDestination = "home", modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())
+            // Only the bottom is handled here; each screen's own top bar handles the status bar.
+            .consumeWindowInsets(PaddingValues(bottom = pad.calculateBottomPadding()))) {
             composable("home") {
                 HomeScreen(onOpenWorkout = { nav.navigate("workout") }, onEditRoutine = { nav.navigate("routine/$it") })
             }

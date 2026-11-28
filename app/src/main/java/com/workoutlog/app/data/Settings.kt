@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -16,6 +17,7 @@ data class AppSettings(
     val restTimerEnabled: Boolean = true,
     val autoClearMoveUp: Boolean = false,
     val batteryPromptShown: Boolean = false,
+    val restSound: String = "CHIME",
 )
 
 class SettingsRepository(private val context: Context) {
@@ -24,6 +26,7 @@ class SettingsRepository(private val context: Context) {
         val restEnabled = booleanPreferencesKey("rest_timer_enabled")
         val autoClear = booleanPreferencesKey("auto_clear_move_up")
         val batteryPrompt = booleanPreferencesKey("battery_prompt_shown")
+        val restSound = stringPreferencesKey("rest_sound")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -32,6 +35,7 @@ class SettingsRepository(private val context: Context) {
             restTimerEnabled = p[Keys.restEnabled] ?: true,
             autoClearMoveUp = p[Keys.autoClear] ?: false,
             batteryPromptShown = p[Keys.batteryPrompt] ?: false,
+            restSound = p[Keys.restSound] ?: "CHIME",
         )
     }
 
@@ -40,5 +44,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDefaultRest(seconds: Int) = context.dataStore.edit { it[Keys.rest] = seconds }
     suspend fun setRestEnabled(on: Boolean) = context.dataStore.edit { it[Keys.restEnabled] = on }
     suspend fun setAutoClearMoveUp(on: Boolean) = context.dataStore.edit { it[Keys.autoClear] = on }
+    suspend fun setRestSound(name: String) = context.dataStore.edit { it[Keys.restSound] = name }
     suspend fun setBatteryPromptShown() = context.dataStore.edit { it[Keys.batteryPrompt] = true }
 }

@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -29,7 +28,7 @@ data class RestState(val endAt: Long, val totalSeconds: Int) {
  * fires with the screen off or the app in the background; a foreground service keeps an ongoing
  * countdown notification visible meanwhile.
  */
-class RestTimer(private val context: Context) {
+class RestTimer(private val context: Context, private val soundProvider: () -> RestSound) {
     private val prefs = context.getSharedPreferences("rest_timer", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(load())
     val state: StateFlow<RestState?> = _state.asStateFlow()
@@ -76,6 +75,7 @@ class RestTimer(private val context: Context) {
         if (expectedEndAt != null && expectedEndAt != s.endAt) return
         clear()
         vibrate(context)
+        RestSoundPlayer.play(context, soundProvider())
         notifyDone()
     }
 
@@ -134,7 +134,7 @@ class RestTimer(private val context: Context) {
             .setContentText("Time for your next set")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVibrate(VIBRATION)
+            .setSilent(true)
             .setAutoCancel(true)
             .setTimeoutAfter(60_000)
             .setContentIntent(open)
@@ -148,7 +148,8 @@ class RestTimer(private val context: Context) {
 
     companion object {
         const val CHANNEL_ONGOING = "rest_timer_ongoing"
-        const val CHANNEL_DONE = "rest_timer_done"
+        // v2: silent channel; the app plays the chosen rest sound itself.
+        const val CHANNEL_DONE = "rest_timer_done_v2"
         const val DONE_NOTIFICATION_ID = 2
         val VIBRATION = longArrayOf(0, 400, 200, 400, 200, 400)
 
@@ -159,14 +160,12 @@ class RestTimer(private val context: Context) {
                     setShowBadge(false)
                 }
             )
+            nm.deleteNotificationChannel("rest_timer_done")
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_DONE, "Rest timer finished", NotificationManager.IMPORTANCE_HIGH).apply {
-                    enableVibration(true)
-                    vibrationPattern = VIBRATION
-                    setSound(
-                        android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
-                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
-                    )
+                    // Sound and vibration are played by the app so the chosen sound is used.
+                    setSound(null, null)
+                    enableVibration(false)
                 }
             )
         }
