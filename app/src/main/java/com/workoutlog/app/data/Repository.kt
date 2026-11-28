@@ -87,6 +87,24 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
             id
         }
 
+    /**
+     * Makes a new routine from a workout: only the exercises in it, in the same order, with the
+     * sets I did (types and values) as the planned sets. Supersets carry over.
+     */
+    suspend fun saveWorkoutAsRoutine(workoutId: Long, name: String): Long {
+        val full = workouts.getFull(workoutId) ?: return 0
+        val drafts = full.ordered
+            .map { we -> we to we.orderedSets.filter { it.done || full.workout.finishedAt == null } }
+            .filter { (_, sets) -> sets.isNotEmpty() }
+            .map { (we, sets) ->
+                DraftExercise(
+                    0, we.exercise.id, we.workoutExercise.supersetGroup, false,
+                    sets.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) },
+                )
+            }
+        return saveRoutine(0, name, drafts)
+    }
+
     suspend fun duplicateRoutine(routineId: Long): Long {
         val src = routines.getFull(routineId) ?: return 0
         val drafts = src.ordered.map { re ->

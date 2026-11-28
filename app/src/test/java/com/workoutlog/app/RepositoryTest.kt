@@ -222,6 +222,22 @@ class RepositoryTest {
         assertTrue(hits.any { it.setId == set.id && it.type == com.workoutlog.app.data.PrType.WEIGHT })
     }
 
+    @Test fun saveWorkoutAsRoutineKeepsOnlyWhatWasDone(): Unit = runBlocking {
+        val (bench, routineId) = routineWithBench()
+        val curl = repo.saveExercise(Exercise(name = "Curl"))
+        val w = repo.startWorkout(routineId)
+        repo.addExercisesToWorkout(w, listOf(curl))
+        val benchSets = repo.getWorkout(w)!!.ordered.first().orderedSets
+        benchSets.take(2).forEach { repo.updateSet(it.copy(done = true, weight = 140.0)) }
+        repo.finishWorkout(w) // curl had no done sets, so it is dropped
+
+        val id = repo.saveWorkoutAsRoutine(w, "Push Day copy")
+        val r = repo.getRoutine(id)!!
+        assertEquals("Push Day copy", r.routine.name)
+        assertEquals(listOf(bench), r.ordered.map { it.exercise.id })
+        assertEquals(listOf(140.0, 140.0), r.ordered.single().sets.sortedBy { it.position }.map { it.weight })
+    }
+
     @Test fun notesAreSharedThroughTheExercise(): Unit = runBlocking {
         val (bench, routineId) = routineWithBench()
         val w = repo.startWorkout(routineId)
