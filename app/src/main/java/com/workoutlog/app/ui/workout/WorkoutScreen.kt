@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -305,7 +306,11 @@ private fun ExerciseCard(
                 Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     ExerciseThumb(ex.photoPath, size = 44, onClick = onPhoto)
                     Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
+                    Column(
+                        Modifier.weight(1f).combinedClickable(
+                            onClick = {}, onLongClick = onReorder, onLongClickLabel = "Reorder exercises",
+                        ).padding(vertical = 6.dp),
+                    ) {
                         Text(ex.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         if (group != null) Text(
                             "Superset ${supersetLetter(group)}", style = MaterialTheme.typography.labelMedium,

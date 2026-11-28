@@ -2,6 +2,8 @@ package com.workoutlog.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -50,11 +54,20 @@ fun ReorderDialog(entries: List<ReorderEntry>, onDismiss: () -> Unit, onDone: (L
         list = list.toMutableList().apply { add(to.index, removeAt(from.index)) }
     }
     val colors = LocalExtraColors.current
+    val haptics = LocalHapticFeedback.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Scaffold(topBar = {
                 TopAppBar(
-                    title = { Text("Reorder") },
+                    title = {
+                        Column {
+                            Text("Reorder")
+                            Text(
+                                "Hold an exercise and drag it",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                     navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Cancel") } },
                     actions = { TextButton(onClick = { onDone(list.map { it.key }) }) { Text("Done") } },
                 )
@@ -62,9 +75,16 @@ fun ReorderDialog(entries: List<ReorderEntry>, onDismiss: () -> Unit, onDone: (L
                 LazyColumn(state = listState, modifier = Modifier.padding(pad).fillMaxSize()) {
                     items(list, key = { it.key }) { entry ->
                         ReorderableItem(reorderState, key = entry.key) { dragging ->
-                            Surface(tonalElevation = if (dragging) 6.dp else 0.dp, shadowElevation = if (dragging) 6.dp else 0.dp) {
+                            Surface(
+                                tonalElevation = if (dragging) 6.dp else 0.dp,
+                                shadowElevation = if (dragging) 6.dp else 0.dp,
+                                // Hold anywhere on the row to drag it.
+                                modifier = Modifier.longPressDraggableHandle(
+                                    onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                                ),
+                            ) {
                                 Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(end = 4.dp),
+                                    Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(end = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(
@@ -75,7 +95,13 @@ fun ReorderDialog(entries: List<ReorderEntry>, onDismiss: () -> Unit, onDone: (L
                                     )
                                     Spacer(Modifier.width(16.dp))
                                     Text(entry.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
+                                    // The handle drags immediately, without holding first.
+                                    Box(
+                                        Modifier.size(56.dp).draggableHandle(
+                                            onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                                        ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         Icon(Icons.Filled.DragHandle, "Drag to reorder")
                                     }
                                 }

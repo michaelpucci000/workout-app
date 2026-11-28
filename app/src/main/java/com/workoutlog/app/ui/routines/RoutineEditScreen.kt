@@ -2,6 +2,7 @@ package com.workoutlog.app.ui.routines
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -199,6 +200,7 @@ fun RoutineEditScreen(routineId: Long, onBack: () -> Unit) {
                     onRemove = { vm.remove(item.key) },
                     onSuperset = { supersetFor = item },
                     onUnsuperset = { vm.unsuperset(item.key) },
+                    onReorder = { if (vm.items.size > 1) reordering = true },
                 )
             }
             item {
@@ -262,6 +264,7 @@ private fun RoutineExerciseCard(
     onRemove: () -> Unit,
     onSuperset: () -> Unit,
     onUnsuperset: () -> Unit,
+    onReorder: () -> Unit,
 ) {
     val extra = LocalExtraColors.current
     var menu by remember { mutableStateOf(false) }
@@ -275,7 +278,11 @@ private fun RoutineExerciseCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ExerciseThumb(item.exercise.photoPath, size = 40)
                     Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
+                    Column(
+                        Modifier.weight(1f).combinedClickable(
+                            onClick = {}, onLongClick = onReorder, onLongClickLabel = "Reorder exercises",
+                        ).padding(vertical = 6.dp),
+                    ) {
                         Text(item.exercise.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         item.supersetGroup?.let { g ->
                             Text(
