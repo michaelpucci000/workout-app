@@ -8,63 +8,74 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** Drives the main Phase 1 flow end to end on Robolectric. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w412dp-h915dp-xxhdpi")
 class AppFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private fun waitFor(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 10_000)
+    private fun nodes(text: String) = rule.onAllNodes(hasText(text), useUnmergedTree = true)
+
+    private fun waitFor(text: String) =
+        rule.waitUntil(10_000) { nodes(text).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Clicks the first (or last) element showing exactly this text. */
+    private fun click(text: String, last: Boolean = false) {
+        waitFor(text)
+        rule.onAllNodesWithText(text, useUnmergedTree = true).let { if (last) it.onLast() else it.onFirst() }.performClick()
+        rule.waitForIdle()
+    }
 
     @Test fun createExerciseRoutineAndLogWorkout() {
         // Create an exercise.
-        rule.onNodeWithText("Exercises").performClick()
-        rule.onNodeWithText("New exercise").performClick()
+        click("Exercises")
+        click("New exercise")
         waitFor("Exercise type")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Bench Press")
-        rule.onAllNodesWithText("Save").onLast().performClick()
+        click("Save", last = true)
         waitFor("Bench Press")
 
         // Create a routine with it.
-        rule.onNodeWithText("Workout").performClick()
-        rule.onNodeWithText("New routine").performClick()
+        click("Workout")
+        click("New routine")
         waitFor("Routine name")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Push Day")
-        rule.onNodeWithText("Add exercises").performClick()
+        click("Add exercises")
         waitFor("Select exercises")
-        rule.onNodeWithText("Bench Press").performClick()
-        rule.onNodeWithText("Add 1 exercise").performClick()
+        click("Bench Press")
+        click("Add 1 exercise")
         waitFor("Move up next time")
-        rule.onNodeWithText("Save routine").performClick()
+        click("Save")
 
         // Start it and log a set.
         waitFor("Start routine")
-        rule.onNodeWithText("Start routine").performClick()
+        click("Start routine")
         waitFor("PREVIOUS")
         rule.onAllNodesWithContentDescription("Mark done").onFirst().performClick()
         waitFor("Skip")
-        rule.onAllNodesWithText("Not now").onFirst().performClick()
-        rule.onNodeWithText("Move up next time").performClick()
+        click("Not now")
+        click("Move up next time")
         waitFor("Move up weight")
 
         // Finish.
-        rule.onAllNodesWithText("Finish").onFirst().performClick()
+        click("Finish")
         waitFor("Finish workout?")
-        rule.onAllNodesWithText("Finish").onLast().performClick()
+        click("Finish", last = true)
         waitFor("Workout complete")
-        rule.onNodeWithText("Update routine with today's changes").assertExists()
-        rule.onNodeWithText("Done").performClick()
+        waitFor("Update routine with today's changes")
+        click("Done")
 
         // The routine card shows the move-up badge for the flagged exercise.
         waitFor("Push Day")
-        rule.onAllNodesWithText("Bench Press").onFirst().assertExists()
+        waitFor("Bench Press")
     }
 }

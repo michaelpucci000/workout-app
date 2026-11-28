@@ -179,6 +179,33 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
     }
 
     suspend fun updateSet(set: WorkoutSet) = workouts.updateSet(set)
+
+    /** Writes only the fields that changed, so quick edits to different cells never clobber each other. */
+    suspend fun updateSetValues(
+        old: WorkoutSet, weight: Double?, reps: Int?, durationSec: Int?, distance: Double?,
+    ) {
+        if (weight != old.weight) workouts.setWeight(old.id, weight)
+        if (reps != old.reps) workouts.setReps(old.id, reps)
+        if (durationSec != old.durationSec) workouts.setDuration(old.id, durationSec)
+        if (distance != old.distance) workouts.setDistance(old.id, distance)
+    }
+
+    suspend fun setSetType(setId: Long, type: SetType) = workouts.setSetType(setId, type)
+
+    /** Marks a set done or not done, reading the latest values first. */
+    suspend fun setDone(setId: Long, done: Boolean, fill: WorkoutSet? = null): WorkoutSet? = db.withTransaction {
+        val cur = workouts.getSet(setId) ?: return@withTransaction null
+        val updated = cur.copy(
+            done = done,
+            completedAt = if (done) System.currentTimeMillis() else null,
+            weight = fill?.weight ?: cur.weight,
+            reps = fill?.reps ?: cur.reps,
+            durationSec = fill?.durationSec ?: cur.durationSec,
+            distance = fill?.distance ?: cur.distance,
+        )
+        workouts.updateSet(updated)
+        updated
+    }
     suspend fun deleteSet(set: WorkoutSet) = workouts.deleteSet(set)
 
     suspend fun moveSet(we: WorkoutExerciseFull, set: WorkoutSet, delta: Int) {

@@ -262,7 +262,7 @@ fun WorkoutScreen(onBack: () -> Unit, onFinished: (Long) -> Unit) {
         onDismissRequest = { confirmDiscard = false },
         title = { Text("Discard workout?") },
         text = { Text("Everything logged in this workout will be deleted.") },
-        confirmButton = { TextButton(onClick = { confirmDiscard = false; vm.discard(onBack) }) { Text("Discard", color = MaterialTheme.colorScheme.error) } },
+        confirmButton = { TextButton(onClick = { confirmDiscard = false; vm.discard() }) { Text("Discard", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Cancel") } },
     )
     if (batteryPrompt) BatteryPrompt(onDone = vm::batteryPromptHandled)

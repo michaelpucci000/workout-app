@@ -59,7 +59,7 @@ class RepositoryTest {
         }
     }
 
-    @Test fun startFromRoutinePrefillsPlannedThenLastTime() = runBlocking {
+    @Test fun startFromRoutinePrefillsPlannedThenLastTime(): Unit = runBlocking {
         val (bench, routineId) = routineWithBench()
 
         val w1 = repo.startWorkout(routineId)
@@ -79,14 +79,14 @@ class RepositoryTest {
         assertEquals(listOf(100.0, 150.0, 200.0), repo.lastSets(bench, w2).map { it.weight })
     }
 
-    @Test fun startingTwiceReturnsTheActiveWorkout() = runBlocking {
+    @Test fun startingTwiceReturnsTheActiveWorkout(): Unit = runBlocking {
         val (_, routineId) = routineWithBench()
         val a = repo.startWorkout(routineId)
         val b = repo.startWorkout(null)
         assertEquals(a, b)
     }
 
-    @Test fun finishDropsUndoneSetsAndEmptyExercises() = runBlocking {
+    @Test fun finishDropsUndoneSetsAndEmptyExercises(): Unit = runBlocking {
         val (_, routineId) = routineWithBench()
         val curl = repo.saveExercise(Exercise(name = "Curl"))
         val w = repo.startWorkout(routineId)
@@ -102,7 +102,7 @@ class RepositoryTest {
         assertEquals(135.0 * 8, summary.volumeLb, 0.01)
     }
 
-    @Test fun moveUpFlagStaysWhenAutoClearOff() = runBlocking {
+    @Test fun moveUpFlagStaysWhenAutoClearOff(): Unit = runBlocking {
         settings.setAutoClearMoveUp(false)
         val (_, routineId) = routineWithBench()
         val w1 = repo.startWorkout(routineId); doAll(w1); repo.finishWorkout(w1)
@@ -113,7 +113,7 @@ class RepositoryTest {
         assertTrue(repo.getRoutine(routineId)!!.exercises.single().routineExercise.moveUp)
     }
 
-    @Test fun moveUpFlagAutoClearsOnlyWhenHeavier() = runBlocking {
+    @Test fun moveUpFlagAutoClearsOnlyWhenHeavier(): Unit = runBlocking {
         settings.setAutoClearMoveUp(true)
         val (_, routineId) = routineWithBench()
         val w1 = repo.startWorkout(routineId); doAll(w1); repo.finishWorkout(w1)
@@ -130,7 +130,7 @@ class RepositoryTest {
         settings.setAutoClearMoveUp(false)
     }
 
-    @Test fun moveUpLinkSurvivesRoutineEdits() = runBlocking {
+    @Test fun moveUpLinkSurvivesRoutineEdits(): Unit = runBlocking {
         val (bench, routineId) = routineWithBench()
         val reId = repo.getRoutine(routineId)!!.exercises.single().routineExercise.id
         repo.setMoveUp(reId, true)
@@ -150,7 +150,7 @@ class RepositoryTest {
         assertTrue(after.ordered[1].routineExercise.moveUp)
     }
 
-    @Test fun updateRoutineFromWorkoutCopiesSets() = runBlocking {
+    @Test fun updateRoutineFromWorkoutCopiesSets(): Unit = runBlocking {
         val (_, routineId) = routineWithBench()
         val w = repo.startWorkout(routineId)
         val we = repo.getWorkout(w)!!.ordered.single()
@@ -163,7 +163,7 @@ class RepositoryTest {
         assertTrue(sets.all { it.weight == 145.0 })
     }
 
-    @Test fun notesAreSharedThroughTheExercise() = runBlocking {
+    @Test fun notesAreSharedThroughTheExercise(): Unit = runBlocking {
         val (bench, routineId) = routineWithBench()
         val w = repo.startWorkout(routineId)
         repo.setNotes(bench, "Seat on notch 4")
@@ -171,7 +171,7 @@ class RepositoryTest {
         assertEquals("Seat on notch 4", repo.getRoutine(routineId)!!.exercises.single().exercise.notes)
     }
 
-    @Test fun deletedExerciseKeepsHistory() = runBlocking {
+    @Test fun deletedExerciseKeepsHistory(): Unit = runBlocking {
         val (bench, routineId) = routineWithBench()
         val w = repo.startWorkout(routineId); doAll(w); repo.finishWorkout(w)
         repo.deleteExercise(bench)

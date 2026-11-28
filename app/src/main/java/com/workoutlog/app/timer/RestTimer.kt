@@ -36,8 +36,9 @@ class RestTimer(private val context: Context) {
 
     init {
         createChannels(context)
-        // Drop a timer that ran out while the process was dead.
-        _state.value?.let { if (it.remainingMs() == 0L) clear() }
+        // Drop a timer that ran out long ago (for example before a reboot). A recently expired
+        // one is kept so the pending alarm can still vibrate and notify.
+        _state.value?.let { if (System.currentTimeMillis() - it.endAt > 60_000) clear() }
     }
 
     private fun load(): RestState? {

@@ -60,21 +60,19 @@ class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
     private fun current() = (ui.value as? WorkoutUi.Active)?.full
 
     fun setValues(set: WorkoutSet, v: SetValues) = viewModelScope.launch {
-        repo.updateSet(set.copy(weight = v.weight, reps = v.reps, durationSec = v.durationSec, distance = v.distance))
+        repo.updateSetValues(set, v.weight, v.reps, v.durationSec, v.distance)
     }
 
-    fun setType(set: WorkoutSet, t: SetType) = viewModelScope.launch { repo.updateSet(set.copy(setType = t)) }
+    fun setType(set: WorkoutSet, t: SetType) = viewModelScope.launch { repo.setSetType(set.id, t) }
 
     fun toggleDone(we: WorkoutExerciseFull, set: WorkoutSet) = viewModelScope.launch {
         if (set.done) {
-            repo.updateSet(set.copy(done = false, completedAt = null))
+            repo.setDone(set.id, false)
             return@launch
         }
         // Checking an empty set copies the previous values, like tapping "Previous".
         val prev = previous.value[we.exercise.id]?.getOrNull(we.orderedSets.indexOfFirst { it.id == set.id })
-        val filled = if (isEmpty(we.exercise.type, set) && prev != null)
-            set.copy(weight = prev.weight, reps = prev.reps, durationSec = prev.durationSec, distance = prev.distance) else set
-        repo.updateSet(filled.copy(done = true, completedAt = System.currentTimeMillis()))
+        repo.setDone(set.id, true, fill = prev?.takeIf { isEmpty(we.exercise.type, set) })
         maybeStartRest(we)
     }
 
@@ -104,7 +102,7 @@ class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
     }
 
     fun copyPrevious(set: WorkoutSet, prev: WorkoutSet) = viewModelScope.launch {
-        repo.updateSet(set.copy(weight = prev.weight, reps = prev.reps, durationSec = prev.durationSec, distance = prev.distance))
+        repo.updateSetValues(set, prev.weight, prev.reps, prev.durationSec, prev.distance)
     }
 
     fun addSet(we: WorkoutExerciseFull) = viewModelScope.launch { repo.addSet(we) }
@@ -144,10 +142,10 @@ class WorkoutViewModel(app: WorkoutApp) : ViewModel() {
 
     fun rename(name: String) = viewModelScope.launch { current()?.let { repo.renameWorkout(it.workout, name) } }
 
-    fun discard(then: () -> Unit) = viewModelScope.launch {
+    /** The screen closes itself once the active workout disappears. */
+    fun discard() = viewModelScope.launch {
         current()?.let { repo.discardWorkout(it.workout.id) }
         restTimer.skip()
-        then()
     }
 
     fun finish(then: (Long) -> Unit) = viewModelScope.launch {

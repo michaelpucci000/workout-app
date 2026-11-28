@@ -131,6 +131,24 @@ interface WorkoutDao {
     @Update
     suspend fun updateSets(sets: List<WorkoutSet>)
 
+    @Query("UPDATE workout_sets SET weight = :v WHERE id = :id")
+    suspend fun setWeight(id: Long, v: Double?)
+
+    @Query("UPDATE workout_sets SET reps = :v WHERE id = :id")
+    suspend fun setReps(id: Long, v: Int?)
+
+    @Query("UPDATE workout_sets SET durationSec = :v WHERE id = :id")
+    suspend fun setDuration(id: Long, v: Int?)
+
+    @Query("UPDATE workout_sets SET distance = :v WHERE id = :id")
+    suspend fun setDistance(id: Long, v: Double?)
+
+    @Query("UPDATE workout_sets SET setType = :type WHERE id = :id")
+    suspend fun setSetType(id: Long, type: SetType)
+
+    @Query("SELECT * FROM workout_sets WHERE id = :id")
+    suspend fun getSet(id: Long): WorkoutSet?
+
     @Delete
     suspend fun deleteSet(set: WorkoutSet)
 
