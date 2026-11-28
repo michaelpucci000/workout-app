@@ -216,6 +216,11 @@ private fun SmallStat(label: String, value: String, modifier: Modifier) {
 private fun RecordsTab(d: ExerciseDetail) {
     val r = d.records
     val type = d.exercise.type
+    val any = listOf(r.heaviest, r.bestE1rm, r.bestVolume, r.maxReps, r.leastAssist, r.longestDuration, r.longestDistance).any { it != null }
+    if (!any) {
+        EmptyHint("No records yet", "Log a set with values to start tracking records.")
+        return
+    }
     LazyColumn(contentPadding = PaddingValues(16.dp)) {
         fun row(label: String, value: String?, date: Long?) {
             if (value == null) return

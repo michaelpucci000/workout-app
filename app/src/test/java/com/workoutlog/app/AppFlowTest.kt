@@ -60,6 +60,9 @@ class AppFlowTest {
         waitFor("Start routine")
         click("Start routine")
         waitFor("PREVIOUS")
+        // Field 0 is the notes box; then the first set's weight and reps.
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("135")
+        rule.onAllNodes(hasSetTextAction())[2].performTextInput("8")
         rule.onAllNodesWithContentDescription("Mark done").onFirst().performClick()
         waitFor("Skip")
         click("Not now")
