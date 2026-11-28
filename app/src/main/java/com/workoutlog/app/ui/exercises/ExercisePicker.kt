@@ -69,6 +69,7 @@ fun ExercisePickerDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Scaffold(
+                modifier = Modifier.imePadding(),
                 topBar = {
                     TopAppBar(
                         title = { Text(title) },

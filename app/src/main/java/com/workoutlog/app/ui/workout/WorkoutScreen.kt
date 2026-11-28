@@ -158,6 +158,8 @@ fun WorkoutScreen(
     val ordered = full.ordered
 
     Scaffold(
+        // The whole screen sits above the keyboard, so the rest bar stays visible while typing.
+        modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
@@ -205,7 +207,7 @@ fun WorkoutScreen(
         },
     ) { pad ->
         LazyColumn(
-            Modifier.padding(pad).fillMaxSize().imePadding().testTag("workout-list"),
+            Modifier.padding(pad).fillMaxSize().testTag("workout-list"),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -570,7 +572,7 @@ private fun RestBar(state: RestState, onAdjust: (Int) -> Unit, onSkip: () -> Uni
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state) { while (true) { now = System.currentTimeMillis(); delay(200) } }
     val remaining = state.remainingMs(now)
-    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp) {
+    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, modifier = Modifier.testTag("rest-bar")) {
         Column {
             LinearProgressIndicator(
                 progress = { (remaining / (state.totalSeconds * 1000f)).coerceIn(0f, 1f) },

@@ -35,8 +35,10 @@ import kotlinx.coroutines.delay
  * What the field should hold after an edit while "replace on next input" is armed: typing replaces
  * the whole old value, and deleting clears it. Returns null for selection-only changes.
  */
-internal fun replaceOnFirstInput(old: String, new: String): String? {
+internal fun replaceOnFirstInput(old: String, new: String, wholeSelected: Boolean): String? {
     if (new == old) return null
+    // With everything selected the keyboard already replaced it.
+    if (wholeSelected) return new
     if (new.length < old.length) return ""
     var p = 0
     while (p < old.length && p < new.length && old[p] == new[p]) p++
@@ -76,7 +78,10 @@ fun SetValueField(
     BasicTextField(
         value = field,
         onValueChange = { next ->
-            val replaced = if (replacePending) replaceOnFirstInput(field.text, next.text) else null
+            val replaced = if (replacePending) replaceOnFirstInput(
+                field.text, next.text,
+                wholeSelected = field.selection.min == 0 && field.selection.max == field.text.length,
+            ) else null
             field = if (replaced != null) {
                 replacePending = false
                 TextFieldValue(replaced, TextRange(replaced.length))
