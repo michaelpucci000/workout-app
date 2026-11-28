@@ -1,0 +1,116 @@
+package com.workoutlog.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.workoutlog.app.ui.AppTheme
+import com.workoutlog.app.ui.exercises.ExerciseEditScreen
+import com.workoutlog.app.ui.exercises.ExerciseListScreen
+import com.workoutlog.app.ui.home.HomeScreen
+import com.workoutlog.app.ui.routines.RoutineEditScreen
+import com.workoutlog.app.ui.settings.SettingsScreen
+import com.workoutlog.app.ui.workout.SummaryScreen
+import com.workoutlog.app.ui.workout.WorkoutScreen
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        val resumeActive = savedInstanceState == null
+        setContent { AppTheme { AppNav(resumeActive) } }
+    }
+}
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab("home", "Workout", Icons.Filled.FitnessCenter),
+    Tab("exercises", "Exercises", Icons.AutoMirrored.Filled.List),
+    Tab("settings", "Settings", Icons.Filled.Settings),
+)
+
+@Composable
+private fun AppNav(resumeActive: Boolean) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val app = (androidx.compose.ui.platform.LocalContext.current.applicationContext as WorkoutApp)
+
+    // Crash safety: on a fresh launch, jump straight back into an unfinished workout.
+    LaunchedEffect(Unit) {
+        if (resumeActive && app.repository.getActiveWorkout() != null) nav.navigate("workout")
+    }
+
+    Scaffold(
+        bottomBar = {
+            if (tabs.any { it.route == route }) NavigationBar {
+                tabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = route == tab.route,
+                        onClick = { nav.switchTab(tab.route) },
+                        icon = { Icon(tab.icon, null) },
+                        label = { Text(tab.label) },
+                    )
+                }
+            }
+        },
+    ) { pad ->
+        NavHost(nav, startDestination = "home", modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).consumeWindowInsets(pad)) {
+            composable("home") {
+                HomeScreen(onOpenWorkout = { nav.navigate("workout") }, onEditRoutine = { nav.navigate("routine/$it") })
+            }
+            composable("exercises") {
+                ExerciseListScreen(onOpen = { nav.navigate("exercise/$it") }, onNew = { nav.navigate("exercise/0") })
+            }
+            composable("settings") { SettingsScreen() }
+            composable("exercise/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                ExerciseEditScreen(it.arguments!!.getLong("id"), onBack = { nav.popBackStack() })
+            }
+            composable("routine/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                RoutineEditScreen(it.arguments!!.getLong("id"), onBack = { nav.popBackStack() })
+            }
+            composable("workout") {
+                WorkoutScreen(
+                    onBack = { nav.popBackStack() },
+                    onFinished = { id -> nav.navigate("summary/$id") { popUpTo("home") } },
+                )
+            }
+            composable("summary/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                SummaryScreen(it.arguments!!.getLong("id"), onDone = { nav.popBackStack("home", inclusive = false) })
+            }
+        }
+    }
+}
+
+private fun NavHostController.switchTab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
