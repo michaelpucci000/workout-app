@@ -16,9 +16,6 @@ enum class ExerciseType(val label: String) {
     DISTANCE_TIME("Distance & time");
 
     val usesWeight get() = this == WEIGHT_REPS || this == ASSISTED_BODYWEIGHT
-    val usesReps get() = this == WEIGHT_REPS || this == BODYWEIGHT_REPS || this == ASSISTED_BODYWEIGHT
-    val usesDuration get() = this == DURATION || this == DISTANCE_TIME
-    val usesDistance get() = this == DISTANCE_TIME
 }
 
 enum class SetType(val short: String, val label: String) {
