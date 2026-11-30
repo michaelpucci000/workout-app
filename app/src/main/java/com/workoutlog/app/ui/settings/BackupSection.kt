@@ -85,7 +85,7 @@ fun BackupSection(settings: AppSettings) {
         if (r.hasResolution() && intent != null) {
             pending = action
             consent.launch(IntentSenderRequest.Builder(intent.intentSender).build())
-        } else action(r.accessToken!!)
+        } else action(r.accessToken ?: throw java.io.IOException("Google didn't grant access to Drive. Try again."))
     }
 
     // The Restart dialog follows the app's state, so it comes back if the screen is recreated.

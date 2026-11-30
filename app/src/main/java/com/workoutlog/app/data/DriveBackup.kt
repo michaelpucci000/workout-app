@@ -44,6 +44,7 @@ object DriveBackup {
     suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { c ->
         addOnSuccessListener { c.resume(it) }
         addOnFailureListener { c.resumeWithException(it) }
+        addOnCanceledListener { c.cancel() }
     }
 
     /** Asks Google for access. If the result has a resolution, the user must approve it on screen. */
@@ -115,7 +116,8 @@ object DriveBackup {
 
     /** Makes a backup now and uploads it. Keeps the newest few and removes older ones. */
     suspend fun backUp(app: WorkoutApp, token: String) {
-        val file = File(app.cacheDir, "drive-backup.zip")
+        // A unique file, so a manual backup and the background one never share it.
+        val file = File.createTempFile("drive-backup", ".zip", app.cacheDir)
         try {
             withContext(Dispatchers.IO) { app.backup.writeZip(file) }
             val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
