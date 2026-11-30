@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -59,7 +60,7 @@ class MainActivity : ComponentActivity() {
         val settings = (application as WorkoutApp).settings
         setContent {
             // The chosen style (Settings, Appearance); nothing is drawn until it has loaded.
-            val style by settings.settings.map { AppStyle.from(it.style) }.collectAsState(initial = null)
+            val style by remember { settings.settings.map { AppStyle.from(it.style) } }.collectAsState(initial = null)
             style?.let { AppTheme(it) { AppNav(resumeActive) } }
         }
     }
