@@ -26,7 +26,7 @@ class HevyImporter(private val db: AppDatabase) {
     }
 
     suspend fun import(csvText: String): ImportResult {
-        val table = parseCsv(csvText.removePrefix("﻿"))
+        val table = parseCsv(csvText.removePrefix("\uFEFF"))
         require(table.isNotEmpty()) { "The file is empty." }
         val header = table.first().map { it.trim().lowercase() }
         require("exercise_title" in header && "start_time" in header) {
