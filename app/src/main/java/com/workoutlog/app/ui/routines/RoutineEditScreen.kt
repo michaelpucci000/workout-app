@@ -141,14 +141,22 @@ class RoutineEditViewModel(private val repo: Repository, private val routineId: 
         items = unlinkSuperset(items, items.indexOfFirst { it.key == key }, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) })
     }
 
-    fun save(done: () -> Unit) = viewModelScope.launch {
+    private var saving = false
+
+    /** Saves once; a second tap while saving (or while the screen closes) does nothing. */
+    fun save(done: () -> Unit) {
+        if (saving) return
+        saving = true
+        viewModelScope.launch { saveNow(); done() }
+    }
+
+    private suspend fun saveNow() {
         repo.saveRoutine(routineId, name.trim().ifEmpty { "Routine" }, items.map { i ->
             Repository.DraftExercise(
                 i.routineExerciseId, i.exercise.id, i.supersetGroup, i.moveUp,
                 i.sets.map { Repository.DraftSet(it.type, it.values.weight, it.values.reps, it.values.durationSec, it.values.distance) },
             )
         })
-        done()
     }
 }
 

@@ -66,9 +66,16 @@ class SummaryViewModel(private val repo: Repository, private val workoutId: Long
         }
     }
 
-    fun updateRoutine() = viewModelScope.launch {
-        repo.applyRoutineChanges(workoutId)
-        routineUpdated = true
+    private var updating = false
+
+    /** Applies the routine changes once; further taps (a quick double tap) do nothing. */
+    fun updateRoutine() {
+        if (updating) return
+        updating = true
+        viewModelScope.launch {
+            repo.applyRoutineChanges(workoutId)
+            routineUpdated = true
+        }
     }
 }
 
