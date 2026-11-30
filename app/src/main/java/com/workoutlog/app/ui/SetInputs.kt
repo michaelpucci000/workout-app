@@ -22,10 +22,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.workoutlog.app.data.ExerciseType
+import com.workoutlog.app.data.RoutineSet
 import com.workoutlog.app.data.SetType
+import com.workoutlog.app.data.WorkoutSet
 
 /** Values shared by planned (routine) and logged (workout) sets. */
 data class SetValues(val weight: Double?, val reps: Int?, val durationSec: Int?, val distance: Double?)
+
+val WorkoutSet.values get() = SetValues(weight, reps, durationSec, distance)
+val RoutineSet.values get() = SetValues(weight, reps, durationSec, distance)
 
 /** Column headers for the value columns of a set table. */
 fun valueHeaders(type: ExerciseType): List<String> = when (type) {

@@ -139,10 +139,6 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
         settingsRepo.setBatteryPromptShown()
     }
 
-    fun copyPrevious(set: WorkoutSet, prev: WorkoutSet) = viewModelScope.launch {
-        repo.updateSetValues(set, prev.weight, prev.reps, prev.durationSec, prev.distance)
-    }
-
     fun addSet(we: WorkoutExerciseFull) = viewModelScope.launch { repo.addSet(we, done = editing) }
     fun deleteSet(set: WorkoutSet) = viewModelScope.launch { repo.deleteSet(set) }
     fun moveSet(we: WorkoutExerciseFull, set: WorkoutSet, delta: Int) = viewModelScope.launch { repo.moveSet(we, set, delta) }

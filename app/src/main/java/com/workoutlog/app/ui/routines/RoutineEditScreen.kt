@@ -68,6 +68,7 @@ import com.workoutlog.app.ui.ReorderEntry
 import com.workoutlog.app.ui.SetTypeButton
 import com.workoutlog.app.ui.SetValueCells
 import com.workoutlog.app.ui.SetValues
+import com.workoutlog.app.ui.values
 import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.exercises.ExercisePickerDialog
 import com.workoutlog.app.ui.exercises.ExerciseThumb
@@ -111,7 +112,7 @@ class RoutineEditViewModel(private val repo: Repository, private val routineId: 
                 items = r.ordered.map { re ->
                     EditItem(
                         nextKey++, re.routineExercise.id, re.exercise, re.routineExercise.supersetGroup, re.routineExercise.moveUp,
-                        re.sets.sortedBy { it.position }.map { EditSet(it.setType, SetValues(it.weight, it.reps, it.durationSec, it.distance)) },
+                        re.sets.sortedBy { it.position }.map { EditSet(it.setType, it.values) },
                     )
                 }
             }

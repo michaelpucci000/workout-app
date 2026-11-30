@@ -105,7 +105,7 @@ import com.workoutlog.app.ui.ReorderDialog
 import com.workoutlog.app.ui.ReorderEntry
 import com.workoutlog.app.ui.SetTypeButton
 import com.workoutlog.app.ui.SetValueCells
-import com.workoutlog.app.ui.SetValues
+import com.workoutlog.app.ui.values
 import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.describeSet
 import com.workoutlog.app.ui.exercises.ExercisePickerDialog
@@ -489,7 +489,7 @@ private fun SetRow(
     editing: Boolean,
 ) {
     val extra = LocalExtraColors.current
-    val values = SetValues(set.weight, set.reps, set.durationSec, set.distance)
+    val values = set.values
     val green = set.done && !editing
     val fieldBg = if (green) extra.doneRow else MaterialTheme.colorScheme.surfaceContainerHigh
     Row(
@@ -515,7 +515,7 @@ private fun SetRow(
         }
         if (!editing) Text(
             prev?.let { describeSet(type, it) } ?: "-",
-            modifier = Modifier.weight(1.3f).clickable(enabled = prev != null) { prev?.let { vm.copyPrevious(set, it) } }
+            modifier = Modifier.weight(1.3f).clickable(enabled = prev != null) { prev?.let { vm.setValues(set, it.values) } }
                 .padding(vertical = 12.dp),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
@@ -524,7 +524,7 @@ private fun SetRow(
         )
         SetValueCells(
             type, values, { vm.setValues(set, it) }, background = fieldBg,
-            placeholders = prev?.let { SetValues(it.weight, it.reps, it.durationSec, it.distance) },
+            placeholders = prev?.values,
         )
         if (!editing) DoneButton(set.done) { vm.toggleDone(we, set) } else Spacer(Modifier.width(2.dp))
     }
