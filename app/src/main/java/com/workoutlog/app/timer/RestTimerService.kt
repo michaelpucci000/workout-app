@@ -53,8 +53,7 @@ class RestTimerService : LifecycleService() {
                     return@collectLatest
                 }
                 // Redraw once a second so the progress bar drains in step with the countdown.
-                // The chronometer ticks on its own; this keeps the bar (and any OEM pill that
-                // reads the text instead of the chronometer) current, including on the lock screen.
+                // The chronometer already ticks on its own; only the bar needs redrawing.
                 while (true) {
                     val remaining = s.remainingMs()
                     if (remaining <= 0) break
@@ -98,10 +97,8 @@ class RestTimerService : LifecycleService() {
                     setShowWhen(true)
                     setUsesChronometer(true)
                     setChronometerCountDown(true)
-                    setContentText("${formatClock(remainingMs)} left")
                     // Android 16+: ask to be shown as a Live Update (status bar chip, lock screen).
                     setRequestPromotedOngoing(true)
-                    setShortCriticalText(formatClock(remainingMs))
                     val left = progressLeft(remainingMs)
                     val max = progressMax(state, left)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -132,12 +129,6 @@ class RestTimerService : LifecycleService() {
         /** Whole seconds left, rounded up so the bar is full at the start and empty at zero. */
         internal fun progressLeft(remainingMs: Long): Int =
             ((remainingMs + 999) / 1000).toInt()
-
-        /** "m:ss" for the time left, rounded up to match the countdown. */
-        internal fun formatClock(remainingMs: Long): String {
-            val secs = (remainingMs + 999) / 1000
-            return "${secs / 60}:${(secs % 60).toString().padStart(2, '0')}"
-        }
 
         /** True while the service exists in this process. */
         @Volatile var running = false
