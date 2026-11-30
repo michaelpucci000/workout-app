@@ -32,7 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -40,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +97,16 @@ class ExerciseEditViewModel(private val repo: Repository, val id: Long) : ViewMo
         photoPath = path
     }
 
-    fun save(done: () -> Unit) = viewModelScope.launch {
+    /** Set once Save or Delete is tapped, so a double tap can't save twice or close two screens. */
+    private var busy = false
+
+    fun save(done: () -> Unit) {
+        if (busy) return
+        busy = true
+        viewModelScope.launch { saveNow(); done() }
+    }
+
+    private suspend fun saveNow() {
         val base = original ?: Exercise(name = "")
         repo.saveExercise(
             base.copy(
@@ -109,12 +116,15 @@ class ExerciseEditViewModel(private val repo: Repository, val id: Long) : ViewMo
         )
         original?.photoPath?.let { if (it != photoPath) Photos.delete(it) }
         newPhotos.clear()
-        done()
     }
 
-    fun delete(done: () -> Unit) = viewModelScope.launch {
-        if (id != 0L) repo.deleteExercise(id)
-        done()
+    fun delete(done: () -> Unit) {
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            if (id != 0L) repo.deleteExercise(id)
+            done()
+        }
     }
 
     override fun onCleared() {

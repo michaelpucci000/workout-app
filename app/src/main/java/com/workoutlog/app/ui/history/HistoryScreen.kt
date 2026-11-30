@@ -2,6 +2,7 @@ package com.workoutlog.app.ui.history
 
 import androidx.compose.foundation.background
 import com.workoutlog.app.ui.appBarColors
+import com.workoutlog.app.ui.InlineStat
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,15 +18,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,7 +61,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.TextStyle
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,10 +117,10 @@ fun WorkoutCardView(card: WorkoutCard, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                MiniStat("Time", fmtDurationShort(card.durationMs))
-                if (card.volume > 0) MiniStat("Volume", "${fmtNum(card.volume)} lb")
-                MiniStat("Sets", card.sets.toString())
-                if (card.prs.isNotEmpty()) MiniStat("PRs", card.prs.distinctBy { it.setId }.size.toString(), trophy = true)
+                InlineStat("Time", fmtDurationShort(card.durationMs), small = true)
+                if (card.volume > 0) InlineStat("Volume", "${fmtNum(card.volume)} lb", small = true)
+                InlineStat("Sets", card.sets.toString(), small = true)
+                if (card.prs.isNotEmpty()) InlineStat("PRs", card.prs.distinctBy { it.setId }.size.toString(), small = true, trophy = true)
             }
             val ordered = card.full.ordered
             ordered.take(5).forEach { we ->
@@ -148,17 +146,6 @@ fun WorkoutCardView(card: WorkoutCard, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MiniStat(label: String, value: String, trophy: Boolean = false) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (trophy) Icon(Icons.Filled.EmojiEvents, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.tertiary)
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
 private fun CalendarView(cards: List<WorkoutCard>, mondayFirst: Boolean, onOpen: (Long) -> Unit) {
     val zone = ZoneId.systemDefault()
     val byDay = cards.groupBy { Instant.ofEpochMilli(it.full.workout.startedAt).atZone(zone).toLocalDate() }
@@ -177,7 +164,7 @@ private fun CalendarView(cards: List<WorkoutCard>, mondayFirst: Boolean, onOpen:
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "${ym.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${ym.year}",
+                        "${ym.month.getDisplayName(TextStyle.FULL, LocalLocale.current.platformLocale)} ${ym.year}",
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     )
                     Text(
@@ -219,7 +206,7 @@ private fun MonthGrid(ym: YearMonth, workoutDays: Set<LocalDate>, selected: Loca
         Row(Modifier.fillMaxWidth()) {
             (0 until 7).forEach { i ->
                 Text(
-                    firstDow.plus(i.toLong()).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    firstDow.plus(i.toLong()).getDisplayName(TextStyle.NARROW, LocalLocale.current.platformLocale),
                     Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

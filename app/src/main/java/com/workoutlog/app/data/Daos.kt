@@ -8,6 +8,23 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+/** Done sets in finished workouts, with their exercise and workout. Add conditions with AND. */
+private const val HISTORY_SETS = """
+        SELECT ws.*, we.exerciseId AS exerciseId, w.id AS workoutId, w.startedAt AS startedAt, w.name AS workoutName
+        FROM workout_sets ws
+        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
+        JOIN workouts w ON w.id = we.workoutId
+        WHERE ws.done = 1 AND w.finishedAt IS NOT NULL"""
+private const val HISTORY_ORDER = " ORDER BY w.startedAt, we.position, ws.position"
+
+/** Done, non-warm-up sets of :exerciseId in finished workouts other than :excludeWorkoutId. */
+private const val WORKING_SETS_ELSEWHERE = """
+        FROM workout_sets ws
+        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
+        JOIN workouts w ON w.id = we.workoutId
+        WHERE we.exerciseId = :exerciseId AND ws.done = 1 AND w.finishedAt IS NOT NULL
+          AND w.id != :excludeWorkoutId AND ws.setType != 'WARMUP'"""
+
 @Dao
 interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE deleted = 0 ORDER BY name COLLATE NOCASE")
@@ -92,28 +109,10 @@ interface WorkoutDao {
     fun observeFinished(): Flow<List<WorkoutFull>>
 
     /** Every done set of these exercises in finished workouts, oldest first. */
-    @Query(
-        """
-        SELECT ws.*, we.exerciseId AS exerciseId, w.id AS workoutId, w.startedAt AS startedAt, w.name AS workoutName
-        FROM workout_sets ws
-        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
-        JOIN workouts w ON w.id = we.workoutId
-        WHERE we.exerciseId IN (:exerciseIds) AND ws.done = 1 AND w.finishedAt IS NOT NULL
-        ORDER BY w.startedAt, we.position, ws.position
-        """
-    )
+    @Query(HISTORY_SETS + " AND we.exerciseId IN (:exerciseIds)" + HISTORY_ORDER)
     suspend fun historySets(exerciseIds: List<Long>): List<HistorySet>
 
-    @Query(
-        """
-        SELECT ws.*, we.exerciseId AS exerciseId, w.id AS workoutId, w.startedAt AS startedAt, w.name AS workoutName
-        FROM workout_sets ws
-        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
-        JOIN workouts w ON w.id = we.workoutId
-        WHERE we.exerciseId = :exerciseId AND ws.done = 1 AND w.finishedAt IS NOT NULL
-        ORDER BY w.startedAt, we.position, ws.position
-        """
-    )
+    @Query(HISTORY_SETS + " AND we.exerciseId = :exerciseId" + HISTORY_ORDER)
     fun observeHistorySets(exerciseId: Long): Flow<List<HistorySet>>
 
     @Query("SELECT COUNT(*) FROM workouts WHERE startedAt = :startedAt AND name = :name")
@@ -216,26 +215,10 @@ interface WorkoutDao {
     suspend fun lastSetsFor(exerciseId: Long, excludeWorkoutId: Long = -1): List<WorkoutSet>
 
     /** Heaviest done weight ever logged for an exercise before a given workout. */
-    @Query(
-        """
-        SELECT MAX(ws.weight) FROM workout_sets ws
-        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
-        JOIN workouts w ON w.id = we.workoutId
-        WHERE we.exerciseId = :exerciseId AND ws.done = 1 AND w.finishedAt IS NOT NULL
-          AND w.id != :excludeWorkoutId AND ws.setType != 'WARMUP'
-        """
-    )
+    @Query("SELECT MAX(ws.weight)" + WORKING_SETS_ELSEWHERE)
     suspend fun maxWeightBefore(exerciseId: Long, excludeWorkoutId: Long): Double?
 
     /** Lowest done assist weight (less assistance = stronger). */
-    @Query(
-        """
-        SELECT MIN(ws.weight) FROM workout_sets ws
-        JOIN workout_exercises we ON we.id = ws.workoutExerciseId
-        JOIN workouts w ON w.id = we.workoutId
-        WHERE we.exerciseId = :exerciseId AND ws.done = 1 AND w.finishedAt IS NOT NULL
-          AND w.id != :excludeWorkoutId AND ws.setType != 'WARMUP'
-        """
-    )
+    @Query("SELECT MIN(ws.weight)" + WORKING_SETS_ELSEWHERE)
     suspend fun minWeightBefore(exerciseId: Long, excludeWorkoutId: Long): Double?
 }

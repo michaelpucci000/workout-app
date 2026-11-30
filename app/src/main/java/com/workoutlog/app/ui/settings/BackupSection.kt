@@ -85,13 +85,11 @@ fun BackupSection(settings: AppSettings) {
         if (r.hasResolution() && intent != null) {
             pending = action
             consent.launch(IntentSenderRequest.Builder(intent.intentSender).build())
-        } else action(r.accessToken!!)
+        } else action(r.accessToken ?: throw java.io.IOException("Google didn't grant access to Drive. Try again."))
     }
 
-    suspend fun restoreFrom(open: suspend () -> InputStream) {
-        withContext(Dispatchers.IO) { open().use { app.backup.restore(it) } }
-        message = "Restore complete" to "The app will now restart with the restored data."
-    }
+    // The Restart dialog follows the app's state, so it comes back if the screen is recreated.
+    suspend fun restoreFrom(open: suspend () -> InputStream) = app.restore(open)
 
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) run("Saving backup…") {
@@ -220,15 +218,17 @@ fun BackupSection(settings: AppSettings) {
             confirmButton = {},
         )
     }
-    message?.let { (title, body) ->
-        val restarting = title == "Restore complete"
+    if (app.restartPending) AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Restore complete") },
+        text = { Text("The app will now restart with the restored data.") },
+        confirmButton = { TextButton(onClick = { app.restart() }) { Text("Restart") } },
+    ) else message?.let { (title, body) ->
         AlertDialog(
-            onDismissRequest = { if (!restarting) message = null },
+            onDismissRequest = { message = null },
             title = { Text(title) },
             text = { Text(body) },
-            confirmButton = {
-                TextButton(onClick = { message = null; if (restarting) app.restart() }) { Text(if (restarting) "Restart" else "OK") }
-            },
+            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
         )
     }
 }

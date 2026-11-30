@@ -16,9 +16,6 @@ enum class ExerciseType(val label: String) {
     DISTANCE_TIME("Distance & time");
 
     val usesWeight get() = this == WEIGHT_REPS || this == ASSISTED_BODYWEIGHT
-    val usesReps get() = this == WEIGHT_REPS || this == BODYWEIGHT_REPS || this == ASSISTED_BODYWEIGHT
-    val usesDuration get() = this == DURATION || this == DISTANCE_TIME
-    val usesDistance get() = this == DISTANCE_TIME
 }
 
 enum class SetType(val short: String, val label: String) {
@@ -147,7 +144,15 @@ data class WorkoutSet(
     val distance: Double? = null,
     val done: Boolean = false,
     val completedAt: Long? = null,
-)
+) {
+    /** True when none of the values this exercise type logs are filled in. */
+    fun hasNoValues(type: ExerciseType) = when (type) {
+        ExerciseType.WEIGHT_REPS, ExerciseType.ASSISTED_BODYWEIGHT -> weight == null && reps == null
+        ExerciseType.BODYWEIGHT_REPS -> reps == null
+        ExerciseType.DURATION -> durationSec == null
+        ExerciseType.DISTANCE_TIME -> distance == null && durationSec == null
+    }
+}
 
 // ---- Relations ----
 
@@ -185,6 +190,15 @@ data class WorkoutFull(
     val exercises: List<WorkoutExerciseFull>,
 ) {
     val ordered get() = exercises.sortedBy { it.workoutExercise.position }
+
+    /** The sets marked done, each with its exercise's type. */
+    val doneSets get() = exercises.flatMap { we -> we.sets.filter { it.done }.map { we.exercise.type to it } }
+
+    /** Pounds moved (weight times reps) on weight-and-reps exercises. */
+    val volumeLb get() = doneSets.sumOf { (t, s) -> if (t == ExerciseType.WEIGHT_REPS) (s.weight ?: 0.0) * (s.reps ?: 0) else 0.0 }
+
+    /** Start to finish, or start to [ifUnfinished] for a workout still going. */
+    fun durationMs(ifUnfinished: Long = workout.startedAt) = (workout.finishedAt ?: ifUnfinished) - workout.startedAt
 }
 
 /** A done set together with the exercise and workout it belongs to. */

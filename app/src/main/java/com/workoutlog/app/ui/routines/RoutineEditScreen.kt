@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -69,6 +68,7 @@ import com.workoutlog.app.ui.ReorderEntry
 import com.workoutlog.app.ui.SetTypeButton
 import com.workoutlog.app.ui.SetValueCells
 import com.workoutlog.app.ui.SetValues
+import com.workoutlog.app.ui.values
 import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.exercises.ExercisePickerDialog
 import com.workoutlog.app.ui.exercises.ExerciseThumb
@@ -90,6 +90,12 @@ data class EditItem(
     val sets: List<EditSet>,
 )
 
+private fun link(items: List<EditItem>, from: Int, to: Int) =
+    linkSuperset(items, from, to, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) })
+
+private fun unlink(items: List<EditItem>, idx: Int) =
+    unlinkSuperset(items, idx, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) })
+
 class RoutineEditViewModel(private val repo: Repository, private val routineId: Long) : ViewModel() {
     var loaded by mutableStateOf(routineId == 0L)
         private set
@@ -106,7 +112,7 @@ class RoutineEditViewModel(private val repo: Repository, private val routineId: 
                 items = r.ordered.map { re ->
                     EditItem(
                         nextKey++, re.routineExercise.id, re.exercise, re.routineExercise.supersetGroup, re.routineExercise.moveUp,
-                        re.sets.sortedBy { it.position }.map { EditSet(it.setType, SetValues(it.weight, it.reps, it.durationSec, it.distance)) },
+                        re.sets.sortedBy { it.position }.map { EditSet(it.setType, it.values) },
                     )
                 }
             }
@@ -128,27 +134,32 @@ class RoutineEditViewModel(private val repo: Repository, private val routineId: 
     fun update(key: Long, f: (EditItem) -> EditItem) = change { items = items.map { if (it.key == key) f(it) else it } }
     fun remove(key: Long) = change {
         val idx = items.indexOfFirst { it.key == key }
-        items = unlinkSuperset(items, idx, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) }).filter { it.key != key }
+        items = unlink(items, idx).filter { it.key != key }
     }
     fun reorder(keys: List<Long>) = change { items = keys.mapNotNull { k -> items.firstOrNull { it.key == k } } }
     fun superset(sourceKey: Long, targetKey: Long) = change {
-        items = linkSuperset(
-            items, items.indexOfFirst { it.key == sourceKey }, items.indexOfFirst { it.key == targetKey },
-            { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) },
-        )
+        items = link(items, items.indexOfFirst { it.key == sourceKey }, items.indexOfFirst { it.key == targetKey })
     }
     fun unsuperset(key: Long) = change {
-        items = unlinkSuperset(items, items.indexOfFirst { it.key == key }, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) })
+        items = unlink(items, items.indexOfFirst { it.key == key })
     }
 
-    fun save(done: () -> Unit) = viewModelScope.launch {
+    private var saving = false
+
+    /** Saves once; a second tap while saving (or while the screen closes) does nothing. */
+    fun save(done: () -> Unit) {
+        if (saving) return
+        saving = true
+        viewModelScope.launch { saveNow(); done() }
+    }
+
+    private suspend fun saveNow() {
         repo.saveRoutine(routineId, name.trim().ifEmpty { "Routine" }, items.map { i ->
             Repository.DraftExercise(
                 i.routineExerciseId, i.exercise.id, i.supersetGroup, i.moveUp,
                 i.sets.map { Repository.DraftSet(it.type, it.values.weight, it.values.reps, it.values.durationSec, it.values.distance) },
             )
         })
-        done()
     }
 }
 

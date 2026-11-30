@@ -2,6 +2,7 @@ package com.workoutlog.app.ui.workout
 
 import androidx.compose.foundation.layout.Arrangement
 import com.workoutlog.app.ui.appBarColors
+import com.workoutlog.app.ui.StatTile
 import com.workoutlog.app.ui.DecoShape
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +43,7 @@ import com.workoutlog.app.data.WorkoutFull
 import com.workoutlog.app.data.WorkoutSummary
 import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.describeSet
+import com.workoutlog.app.ui.setLabels
 import com.workoutlog.app.ui.fmtElapsed
 import com.workoutlog.app.ui.fmtNum
 import kotlinx.coroutines.launch
@@ -66,9 +67,16 @@ class SummaryViewModel(private val repo: Repository, private val workoutId: Long
         }
     }
 
-    fun updateRoutine() = viewModelScope.launch {
-        repo.applyRoutineChanges(workoutId)
-        routineUpdated = true
+    private var updating = false
+
+    /** Applies the routine changes once; further taps (a quick double tap) do nothing. */
+    fun updateRoutine() {
+        if (updating) return
+        updating = true
+        viewModelScope.launch {
+            repo.applyRoutineChanges(workoutId)
+            routineUpdated = true
+        }
     }
 }
 
@@ -91,18 +99,19 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
             if (vm.prs.isNotEmpty()) item { RecordsCard(full, vm.prs) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Stat("Duration", fmtElapsed(s.durationMs), Modifier.weight(1f))
-                    Stat("Volume", "${fmtNum(s.volumeLb)} lb", Modifier.weight(1f))
-                    Stat("Sets", s.sets.toString(), Modifier.weight(1f))
+                    StatTile("Duration", fmtElapsed(s.durationMs), Modifier.weight(1f))
+                    StatTile("Volume", "${fmtNum(s.volumeLb)} lb", Modifier.weight(1f))
+                    StatTile("Sets", s.sets.toString(), Modifier.weight(1f))
                 }
             }
             items(full.ordered) { we ->
                 DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(we.exercise.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        val labels = setLabels(we.orderedSets.map { it.setType })
                         we.orderedSets.forEachIndexed { i, set ->
                             Text(
-                                "${i + 1}.  ${describeSet(we.exercise.type, set)}" +
+                                "${labels[i]}.  ${describeSet(we.exercise.type, set)}" +
                                     if (set.setType.short.isNotEmpty()) "  (${set.setType.label})" else "",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -165,12 +174,3 @@ private fun RoutineChangesCard(c: Repository.RoutineChanges, updated: Boolean, o
     }
 }
 
-@Composable
-private fun Stat(label: String, value: String, modifier: Modifier) {
-    DecoCard(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        }
-    }
-}

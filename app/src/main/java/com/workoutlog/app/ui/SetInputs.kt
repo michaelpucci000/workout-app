@@ -22,10 +22,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.workoutlog.app.data.ExerciseType
+import com.workoutlog.app.data.RoutineSet
 import com.workoutlog.app.data.SetType
+import com.workoutlog.app.data.WorkoutSet
 
 /** Values shared by planned (routine) and logged (workout) sets. */
 data class SetValues(val weight: Double?, val reps: Int?, val durationSec: Int?, val distance: Double?)
+
+val WorkoutSet.values get() = SetValues(weight, reps, durationSec, distance)
+val RoutineSet.values get() = SetValues(weight, reps, durationSec, distance)
 
 /** Column headers for the value columns of a set table. */
 fun valueHeaders(type: ExerciseType): List<String> = when (type) {
@@ -91,7 +96,7 @@ fun SetTypeButton(
         if (arena) Coin(28.dp)
         TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
             Text(
-                if (type == SetType.NORMAL) number.toString() else type.short,
+                setLabel(type, number),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 color = when (type) {
@@ -115,6 +120,12 @@ fun SetTypeButton(
         }
     }
 }
+
+/** What a set's number cell shows: the number for a normal set, else the type's letter (W, D, F). */
+fun setLabel(type: SetType, number: Int): String = if (type == SetType.NORMAL) number.toString() else type.short
+
+/** [setLabel] for every set in order, numbered by [setNumbers]. */
+fun setLabels(types: List<SetType>): List<String> = setNumbers(types).mapIndexed { i, n -> setLabel(types[i], n) }
 
 /** Numbers normal sets 1, 2, 3 while warm-ups and other types show their letter. */
 fun setNumbers(types: List<SetType>): List<Int> {

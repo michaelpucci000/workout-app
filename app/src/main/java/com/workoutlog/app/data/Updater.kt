@@ -14,7 +14,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class UpdateInfo(val versionCode: Int, val versionName: String, val apkUrl: String, val notes: String)
+data class UpdateInfo(val versionName: String, val apkUrl: String)
 
 /** Checks this app's GitHub Releases for a newer build and installs it. */
 object Updater {
@@ -36,7 +36,7 @@ object Updater {
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
             .firstOrNull { it.getString("name") == "workout-log.apk" } ?: return@withContext null
         if (code <= BuildConfig.VERSION_CODE) null
-        else UpdateInfo(code, tag, apk.getString("browser_download_url"), json.optString("body"))
+        else UpdateInfo(tag, apk.getString("browser_download_url"))
     }
 
     /** Downloads the APK, reporting progress from 0 to 1. */

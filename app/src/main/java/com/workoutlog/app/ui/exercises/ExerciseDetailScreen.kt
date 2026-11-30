@@ -2,6 +2,7 @@ package com.workoutlog.app.ui.exercises
 
 import androidx.compose.foundation.clickable
 import com.workoutlog.app.ui.appBarColors
+import com.workoutlog.app.ui.StatTile
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -58,6 +58,7 @@ import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.charts.ChartPoint
 import com.workoutlog.app.ui.charts.LineChart
 import com.workoutlog.app.ui.describeSet
+import com.workoutlog.app.ui.setLabels
 import com.workoutlog.app.ui.fmtDate
 import com.workoutlog.app.ui.fmtDayHeader
 import com.workoutlog.app.ui.fmtDuration
@@ -101,7 +102,7 @@ private fun metricsFor(type: ExerciseType): List<Metric> = when (type) {
     )
     ExerciseType.BODYWEIGHT_REPS -> listOf(Metric("Most reps", { it.maxReps?.toDouble() }, { "${it.toInt()} reps" }))
     ExerciseType.ASSISTED_BODYWEIGHT -> listOf(
-        Metric("Assist weight", { it.heaviest }, lb),
+        Metric("Assist weight", { it.lightest }, lb),
         Metric("Most reps", { it.maxReps?.toDouble() }, { "${it.toInt()} reps" }),
     )
     ExerciseType.DURATION -> listOf(Metric("Longest", { it.duration?.toDouble() }, { fmtDuration(it.toInt()) }))
@@ -197,20 +198,10 @@ private fun ChartsTab(d: ExerciseDetail) {
             val last = points.last().value
             val best = points.maxOf { it.value }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallStat("Best", metric.format(best), Modifier.weight(1f))
-                SmallStat("Change", (if (last >= first) "+" else "−") + metric.format(kotlin.math.abs(last - first)), Modifier.weight(1f))
-                SmallStat("Sessions", points.size.toString(), Modifier.weight(1f))
+                StatTile("Best", metric.format(best), Modifier.weight(1f), small = true)
+                StatTile("Change", (if (last >= first) "+" else "−") + metric.format(kotlin.math.abs(last - first)), Modifier.weight(1f), small = true)
+                StatTile("Sessions", points.size.toString(), Modifier.weight(1f), small = true)
             }
-        }
-    }
-}
-
-@Composable
-private fun SmallStat(label: String, value: String, modifier: Modifier) {
-    DecoCard(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -293,9 +284,10 @@ private fun HistoryTab(d: ExerciseDetail, onOpenWorkout: (Long) -> Unit) {
                 Column(Modifier.padding(12.dp)) {
                     Text(sets.first().workoutName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(fmtDayHeader(sets.first().startedAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val labels = setLabels(sets.map { it.set.setType })
                     sets.forEachIndexed { i, h ->
                         Text(
-                            "${h.set.setType.short.ifEmpty { "${i + 1}" }}   ${describeSet(d.exercise.type, h.set)}",
+                            "${labels[i]}   ${describeSet(d.exercise.type, h.set)}",
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp),
                         )
                     }

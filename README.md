@@ -1,10 +1,17 @@
 # Workout Log
 
-A personal, offline Android workout tracker. No accounts, no server, no ads.
+A personal Android workout tracker that works offline. No server and no ads; the
+only account it uses is your own Google account, if you turn on Drive backup.
 Kotlin, Jetpack Compose, Material 3, Room. Weights in pounds.
 
 Every push to `main` builds a signed APK and publishes it on the
 [Releases page](https://github.com/michaelpucci000/workout-app/releases).
+Pushes to any other branch, and pull requests, only run the unit tests and lint
+(the **Tests and lint** workflow); they never sign or publish anything.
+
+The version code is the GitHub Actions run number of the release workflow, and
+the version name is `1.0.<run number>`. The in-app updater compares those
+numbers, so keep releasing from that one workflow.
 
 ---
 
@@ -116,14 +123,22 @@ If the rest timer alert is ever late with the screen off, open the phone's
 
 ## Backup
 
-Android Auto Backup is on, so your workouts, exercises, photos and settings come
-back automatically when you set up a new phone with the same Google account.
-Google Drive backup, export/import and CSV come in Phase 3.
+Everything is under **Settings, Backup**:
+
+- **Back up to Google Drive**: after every finished workout, into a hidden app
+  folder in your Drive. You can also back up now or restore one of the last 5.
+- **Export / restore a backup file**: one `.zip` with everything, including photos.
+- **Export workouts as CSV**: your full history as a spreadsheet.
+
+Workouts from Hevy can be brought in under **Settings, Import**.
+
+Android Auto Backup is also on, so your data comes back automatically when you
+set up a new phone with the same Google account.
 
 ## Building locally (optional)
 
 Requires JDK 21 and the Android SDK.
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest lintDebug assembleDebug
 ```

@@ -41,17 +41,18 @@ class SettingsRepository(private val context: Context) {
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+        val d = AppSettings() // a missing key means the default
         AppSettings(
-            defaultRestSeconds = p[Keys.rest] ?: 90,
-            restTimerEnabled = p[Keys.restEnabled] ?: true,
-            autoClearMoveUp = p[Keys.autoClear] ?: false,
-            batteryPromptShown = p[Keys.batteryPrompt] ?: false,
-            restSound = p[Keys.restSound] ?: "CHIME",
-            weekStartsMonday = p[Keys.mondayFirst] ?: false,
-            driveEnabled = p[Keys.driveEnabled] ?: false,
+            defaultRestSeconds = p[Keys.rest] ?: d.defaultRestSeconds,
+            restTimerEnabled = p[Keys.restEnabled] ?: d.restTimerEnabled,
+            autoClearMoveUp = p[Keys.autoClear] ?: d.autoClearMoveUp,
+            batteryPromptShown = p[Keys.batteryPrompt] ?: d.batteryPromptShown,
+            restSound = p[Keys.restSound] ?: d.restSound,
+            weekStartsMonday = p[Keys.mondayFirst] ?: d.weekStartsMonday,
+            driveEnabled = p[Keys.driveEnabled] ?: d.driveEnabled,
             lastDriveBackup = p[Keys.lastDrive],
             driveError = p[Keys.driveError],
-            style = p[Keys.style] ?: "GILDED",
+            style = p[Keys.style] ?: d.style,
         )
     }
 

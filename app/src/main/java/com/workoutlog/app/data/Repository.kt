@@ -2,7 +2,6 @@ package com.workoutlog.app.data
 
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 
 data class WorkoutSummary(
     val workoutId: Long,
@@ -10,8 +9,6 @@ data class WorkoutSummary(
     val durationMs: Long,
     val volumeLb: Double,
     val sets: Int,
-    val exercises: Int,
-    val routineId: Long?,
 )
 
 class Repository(private val db: AppDatabase, private val settings: SettingsRepository) {
@@ -48,6 +45,9 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         val durationSec: Int? = null,
         val distance: Double? = null,
     )
+
+    private fun RoutineSet.toDraft() = DraftSet(setType, weight, reps, durationSec, distance)
+    private fun WorkoutSet.toDraft() = DraftSet(setType, weight, reps, durationSec, distance)
 
     data class DraftExercise(
         /** 0 for a new slot. Kept stable so the move-up link from workouts survives edits. */
@@ -88,55 +88,12 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
             id
         }
 
-    /**
-     * Makes a new routine from a workout: only the exercises in it, in the same order, with the
-     * sets I did (types and values) as the planned sets. Supersets carry over.
-     */
-    suspend fun saveWorkoutAsRoutine(workoutId: Long, name: String): Long {
-        val full = workouts.getFull(workoutId) ?: return 0
-        val drafts = full.ordered
-            .map { we -> we to we.orderedSets.filter { it.done || full.workout.finishedAt == null } }
-            .filter { (_, sets) -> sets.isNotEmpty() }
-            .map { (we, sets) ->
-                DraftExercise(
-                    0, we.exercise.id, we.workoutExercise.supersetGroup, false,
-                    sets.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) },
-                )
-            }
-        return saveRoutine(0, name, drafts)
-    }
-
-    /**
-     * One time only: turns my last three Hevy workouts into routines (only the exercises and sets
-     * done that day). Matched by name and start time so test workouts logged here are ignored.
-     */
-    suspend fun createRoutinesFromHevyWorkouts(): List<String> {
-        val zone = java.time.ZoneId.systemDefault()
-        val wanted = listOf(
-            "Legs / Shoulders" to java.time.LocalDateTime.of(2026, 11, 24, 7, 17),
-            "Chest / Tri" to java.time.LocalDateTime.of(2026, 11, 23, 6, 53),
-            "Back / Bi" to java.time.LocalDateTime.of(2026, 11, 22, 16, 46),
-        )
-        val existing = routines.observeAll().first().map { it.routine.name }.toSet()
-        val made = mutableListOf<String>()
-        for ((name, start) in wanted) {
-            val ms = start.atZone(zone).toInstant().toEpochMilli()
-            val workout = workouts.observeFinished().first().firstOrNull {
-                it.workout.name == name && kotlin.math.abs(it.workout.startedAt - ms) < 60_000
-            } ?: continue
-            val routineName = if (name in existing) "$name (from Hevy)" else name
-            saveWorkoutAsRoutine(workout.workout.id, routineName)
-            made += routineName
-        }
-        return made
-    }
-
     suspend fun duplicateRoutine(routineId: Long): Long {
         val src = routines.getFull(routineId) ?: return 0
         val drafts = src.ordered.map { re ->
             DraftExercise(
                 0, re.exercise.id, re.routineExercise.supersetGroup, re.routineExercise.moveUp,
-                re.sets.sortedBy { it.position }.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) },
+                re.sets.sortedBy { it.position }.map { it.toDraft() },
             )
         }
         return saveRoutine(0, "${src.routine.name} (copy)", drafts)
@@ -251,9 +208,16 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
 
     suspend fun setSetType(setId: Long, type: SetType) = workouts.setSetType(setId, type)
 
-    /** Marks a set done or not done, reading the latest values first. */
-    suspend fun setDone(setId: Long, done: Boolean, fill: WorkoutSet? = null): WorkoutSet? = db.withTransaction {
+    /**
+     * Marks a set done or not done, reading the latest values first. When checking a set that is
+     * still empty in the database, [fillIfEmpty] (last time's set) supplies its values. Emptiness is
+     * judged here, not from the screen, so a value typed just before the tap is never overwritten.
+     */
+    suspend fun setDone(
+        setId: Long, done: Boolean, type: ExerciseType = ExerciseType.WEIGHT_REPS, fillIfEmpty: WorkoutSet? = null,
+    ): WorkoutSet? = db.withTransaction {
         val cur = workouts.getSet(setId) ?: return@withTransaction null
+        val fill = fillIfEmpty?.takeIf { done && cur.hasNoValues(type) }
         val updated = cur.copy(
             done = done,
             completedAt = if (done) System.currentTimeMillis() else null,
@@ -342,18 +306,12 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
     }
 
     fun summarize(full: WorkoutFull): WorkoutSummary {
-        val doneSets = full.exercises.flatMap { we -> we.sets.filter { it.done }.map { we.exercise to it } }
-        val volume = doneSets.sumOf { (ex, s) ->
-            if (ex.type == ExerciseType.WEIGHT_REPS) (s.weight ?: 0.0) * (s.reps ?: 0) else 0.0
-        }
         return WorkoutSummary(
             workoutId = full.workout.id,
             name = full.workout.name,
-            durationMs = (full.workout.finishedAt ?: System.currentTimeMillis()) - full.workout.startedAt,
-            volumeLb = volume,
-            sets = doneSets.size,
-            exercises = full.exercises.count { we -> we.sets.any { it.done } },
-            routineId = full.workout.routineId,
+            durationMs = full.durationMs(ifUnfinished = System.currentTimeMillis()),
+            volumeLb = full.volumeLb,
+            sets = full.doneSets.size,
         )
     }
 
@@ -406,10 +364,8 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         val deltas = full.exercises.mapNotNull { we -> we.workoutExercise.routineExerciseId?.let { it to we.workoutExercise.setDelta } }
             .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
 
-        fun draftSet(s: RoutineSet) = DraftSet(s.setType, s.weight, s.reps, s.durationSec, s.distance)
-
         val result = routine.ordered.filter { it.routineExercise.id !in removedIds }.map { slot ->
-            val planned = slot.sets.sortedBy { it.position }.map(::draftSet)
+            val planned = slot.sets.sortedBy { it.position }.map { it.toDraft() }
             val delta = deltas[slot.routineExercise.id] ?: 0
             val sets = when {
                 delta > 0 -> planned + List(delta) { planned.lastOrNull()?.copy(setType = SetType.NORMAL) ?: DraftSet() }
@@ -430,7 +386,7 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
             }
             val added = DraftExercise(
                 0, we.exercise.id, null, false,
-                we.orderedSets.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) }.ifEmpty { listOf(DraftSet()) },
+                we.orderedSets.map { it.toDraft() }.ifEmpty { listOf(DraftSet()) },
             )
             result.add(anchor + 1, added)
             anchor += 1

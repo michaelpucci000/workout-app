@@ -3,7 +3,6 @@ package com.workoutlog.app.ui.settings
 import android.annotation.SuppressLint
 import com.workoutlog.app.ui.appBarColors
 import android.content.Intent
-import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workoutlog.app.BuildConfig
 import com.workoutlog.app.WorkoutApp
 import com.workoutlog.app.data.AppSettings
+import com.workoutlog.app.timer.RestTimer
 import com.workoutlog.app.timer.RestSound
 import com.workoutlog.app.timer.RestSoundPlayer
 import com.workoutlog.app.ui.exercises.DropdownField
@@ -133,9 +133,10 @@ fun SettingsScreen() {
                 if (unrestricted) "Unrestricted. The rest timer can alert with the screen off."
                 else "Restricted. Tap to allow, so the rest timer alert is never delayed.",
             ) {
-                if (!unrestricted) context.startActivity(
-                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
-                ) else context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                context.startActivity(
+                    if (!unrestricted) RestTimer.batteryExemptionIntent(context)
+                    else Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                )
             }
             ClickRow("Notification settings", "Make sure \"Rest timer finished\" is allowed to alert.") {
                 context.startActivity(

@@ -4,11 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workoutlog.app.WorkoutApp
 import com.workoutlog.app.data.AppSettings
-import com.workoutlog.app.data.ExerciseType
 import com.workoutlog.app.data.PrType
 import com.workoutlog.app.ui.describeSet
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.workoutlog.app.data.SetType
+import com.workoutlog.app.data.WorkoutExercise
 import com.workoutlog.app.data.WorkoutExerciseFull
 import com.workoutlog.app.data.WorkoutFull
 import com.workoutlog.app.data.WorkoutSet
@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -27,6 +28,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+private fun link(list: List<WorkoutExercise>, from: Int, to: Int) =
+    linkSuperset(list, from, to, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) })
+
+private fun unlink(list: List<WorkoutExercise>, idx: Int) =
+    unlinkSuperset(list, idx, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) })
 
 sealed interface WorkoutUi {
     data object Loading : WorkoutUi
@@ -65,6 +72,8 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
     val records: StateFlow<Map<Long, List<PrType>>> = ui
         .map { (it as? WorkoutUi.Active)?.full }
         .filterNotNull()
+        // Records depend only on done sets, so typing into an unchecked set doesn't re-run the history query.
+        .distinctUntilChangedBy { f -> f.workout.id to f.exercises.map { we -> Triple(we.exercise.id, we.exercise.type, we.sets.filter { it.done }) } }
         .mapLatest { f -> repo.recordHits(f).groupBy({ it.setId }, { it.type }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
@@ -108,15 +117,8 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
         }
         // Checking an empty set copies the previous values, like tapping "Previous".
         val prev = previous.value[we.exercise.id]?.getOrNull(we.orderedSets.indexOfFirst { it.id == set.id })
-        repo.setDone(set.id, true, fill = prev?.takeIf { isEmpty(we.exercise.type, set) })
+        repo.setDone(set.id, true, we.exercise.type, fillIfEmpty = prev)
         maybeStartRest(we)
-    }
-
-    private fun isEmpty(type: ExerciseType, s: WorkoutSet) = when (type) {
-        ExerciseType.WEIGHT_REPS, ExerciseType.ASSISTED_BODYWEIGHT -> s.weight == null && s.reps == null
-        ExerciseType.BODYWEIGHT_REPS -> s.reps == null
-        ExerciseType.DURATION -> s.durationSec == null
-        ExerciseType.DISTANCE_TIME -> s.distance == null && s.durationSec == null
     }
 
     private suspend fun maybeStartRest(we: WorkoutExerciseFull) {
@@ -137,10 +139,6 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
         settingsRepo.setBatteryPromptShown()
     }
 
-    fun copyPrevious(set: WorkoutSet, prev: WorkoutSet) = viewModelScope.launch {
-        repo.updateSetValues(set, prev.weight, prev.reps, prev.durationSec, prev.distance)
-    }
-
     fun addSet(we: WorkoutExerciseFull) = viewModelScope.launch { repo.addSet(we, done = editing) }
     fun deleteSet(set: WorkoutSet) = viewModelScope.launch { repo.deleteSet(set) }
     fun moveSet(we: WorkoutExerciseFull, set: WorkoutSet, delta: Int) = viewModelScope.launch { repo.moveSet(we, set, delta) }
@@ -153,7 +151,7 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
     fun removeExercise(weId: Long) = viewModelScope.launch {
         val list = current()?.ordered?.map { it.workoutExercise } ?: return@launch
         val idx = list.indexOfFirst { it.id == weId }
-        if (idx >= 0) repo.setWorkoutSuperset(unlinkSuperset(list, idx, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) }))
+        if (idx >= 0) repo.setWorkoutSuperset(unlink(list, idx))
         repo.removeWorkoutExercise(weId)
     }
 
@@ -164,16 +162,13 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
 
     fun superset(sourceWeId: Long, targetWeId: Long) = viewModelScope.launch {
         val list = current()?.ordered?.map { it.workoutExercise } ?: return@launch
-        val linked = linkSuperset(
-            list, list.indexOfFirst { it.id == sourceWeId }, list.indexOfFirst { it.id == targetWeId },
-            { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) },
-        )
+        val linked = link(list, list.indexOfFirst { it.id == sourceWeId }, list.indexOfFirst { it.id == targetWeId })
         repo.setWorkoutSuperset(linked.mapIndexed { i, w -> w.copy(position = i) })
     }
 
     fun unsuperset(weId: Long) = viewModelScope.launch {
         val list = current()?.ordered?.map { it.workoutExercise } ?: return@launch
-        repo.setWorkoutSuperset(unlinkSuperset(list, list.indexOfFirst { it.id == weId }, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) }))
+        repo.setWorkoutSuperset(unlink(list, list.indexOfFirst { it.id == weId }))
     }
 
     fun setTimes(start: Long, end: Long) = viewModelScope.launch { current()?.let { repo.setWorkoutTimes(it.workout.id, start, end) } }
