@@ -126,7 +126,7 @@ private fun QuickCreateDialog(onDismiss: () -> Unit, onCreate: (Exercise) -> Uni
                     value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
-                DropdownField("Muscle group", muscle, listOf("") + MUSCLE_GROUPS, { it.ifEmpty { "None" } }, { muscle = it })
+                MuscleGroupFields(muscle, { muscle = it })
                 DropdownField("Equipment", equipment, listOf("") + EQUIPMENT, { it.ifEmpty { "None" } }, { equipment = it })
                 DropdownField("Type", type, ExerciseType.entries, { it.label }, { type = it })
                 Text("Add a photo and notes later from the Exercises tab.", style = MaterialTheme.typography.bodySmall)
