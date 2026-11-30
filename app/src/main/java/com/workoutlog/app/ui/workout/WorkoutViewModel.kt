@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -64,6 +65,8 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
     val records: StateFlow<Map<Long, List<PrType>>> = ui
         .map { (it as? WorkoutUi.Active)?.full }
         .filterNotNull()
+        // Records depend only on done sets, so typing into an unchecked set doesn't re-run the history query.
+        .distinctUntilChangedBy { f -> f.workout.id to f.exercises.map { we -> Triple(we.exercise.id, we.exercise.type, we.sets.filter { it.done }) } }
         .mapLatest { f -> repo.recordHits(f).groupBy({ it.setId }, { it.type }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
