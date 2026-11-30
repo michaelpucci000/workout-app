@@ -12,6 +12,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.workoutlog.app.R
 import com.workoutlog.app.WorkoutApp
+import com.workoutlog.app.ui.fmtElapsed
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -53,7 +54,7 @@ class RestTimerService : LifecycleService() {
                     return@collectLatest
                 }
                 // Redraw once a second so the progress bar drains in step with the countdown.
-                // The chronometer already ticks on its own; only the bar needs redrawing.
+                // Redraws the title countdown and the bar together.
                 while (true) {
                     val remaining = s.remainingMs()
                     if (remaining <= 0) break
@@ -93,8 +94,13 @@ class RestTimerService : LifecycleService() {
             .apply {
                 if (state != null) {
                     val remainingMs = state.remainingMs()
+                    // The countdown goes in the title, which is larger than the small header clock
+                    // and can be spaced away from "Resting". The service redraws it every second.
+                    val clock = fmtElapsed(remainingMs + 999)
+                    setContentTitle("Resting\u2003\u2003$clock")
+                    setShortCriticalText(clock)
                     setWhen(state.endAt)
-                    setShowWhen(true)
+                    setShowWhen(false)
                     setUsesChronometer(true)
                     setChronometerCountDown(true)
                     // Android 16+: ask to be shown as a Live Update (status bar chip, lock screen).
