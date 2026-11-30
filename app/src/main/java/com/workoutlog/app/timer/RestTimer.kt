@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -13,6 +14,7 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.workoutlog.app.MainActivity
 import com.workoutlog.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,10 +125,7 @@ class RestTimer(private val context: Context, private val soundProvider: () -> R
     }
 
     private fun notifyDone() {
-        val open = PendingIntent.getActivity(
-            context, 1, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = openAppIntent(context, 1)
         val n = NotificationCompat.Builder(context, CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_stat_timer)
             .setContentTitle("Rest complete")
@@ -151,6 +150,16 @@ class RestTimer(private val context: Context, private val soundProvider: () -> R
         const val CHANNEL_DONE = "rest_timer_done_v2"
         const val DONE_NOTIFICATION_ID = 2
         val VIBRATION = longArrayOf(0, 400, 200, 400, 200, 400)
+
+        /** Asks Android to let the app run without battery restrictions, so the alarm is never late. */
+        fun batteryExemptionIntent(context: Context) =
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
+
+        /** Opens the app from a notification. Each notification uses its own [requestCode]. */
+        fun openAppIntent(context: Context, requestCode: Int): PendingIntent = PendingIntent.getActivity(
+            context, requestCode, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
 
         fun createChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)

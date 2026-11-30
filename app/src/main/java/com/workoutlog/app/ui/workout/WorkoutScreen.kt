@@ -1,15 +1,13 @@
 package com.workoutlog.app.ui.workout
 
 import android.Manifest
+import com.workoutlog.app.timer.RestTimer
 import com.workoutlog.app.ui.appBarColors
 import com.workoutlog.app.ui.DecoShape
 import com.workoutlog.app.ui.DecoCard
 import android.annotation.SuppressLint
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -715,9 +713,7 @@ fun BatteryPrompt(onDone: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 onDone()
-                context.startActivity(
-                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
-                )
+                context.startActivity(RestTimer.batteryExemptionIntent(context))
             }) { Text("Allow") }
         },
         dismissButton = { TextButton(onClick = onDone) { Text("Not now") } },

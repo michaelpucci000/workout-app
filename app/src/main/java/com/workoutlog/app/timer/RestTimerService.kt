@@ -10,7 +10,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
-import com.workoutlog.app.MainActivity
 import com.workoutlog.app.R
 import com.workoutlog.app.WorkoutApp
 import kotlinx.coroutines.Job
@@ -70,10 +69,7 @@ class RestTimerService : LifecycleService() {
     )
 
     private fun build(state: RestState?): Notification {
-        val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = RestTimer.openAppIntent(this, 0)
         return NotificationCompat.Builder(this, RestTimer.CHANNEL_ONGOING)
             .setSmallIcon(R.drawable.ic_stat_timer)
             .setContentTitle("Resting")
