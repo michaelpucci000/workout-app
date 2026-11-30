@@ -118,6 +118,8 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
         // Checking an empty set copies the previous values, like tapping "Previous".
         val prev = previous.value[we.exercise.id]?.getOrNull(we.orderedSets.indexOfFirst { it.id == set.id })
         repo.setDone(set.id, true, we.exercise.type, fillIfEmpty = prev)
+        // Logging a set means the next set has started, so "Rest complete" is stale.
+        restTimer.dismissDone()
         maybeStartRest(we)
     }
 

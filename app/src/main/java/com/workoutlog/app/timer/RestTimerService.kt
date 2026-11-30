@@ -52,11 +52,20 @@ class RestTimerService : LifecycleService() {
                     stopSelf()
                     return@collectLatest
                 }
-                try {
-                    NotificationManagerCompat.from(this@RestTimerService).notify(NOTIFICATION_ID, build(s))
-                } catch (_: SecurityException) { }
+                // Redraw once a second so the progress bar drains in step with the countdown.
+                // The chronometer already ticks on its own; only the bar needs redrawing.
+                while (true) {
+                    val remaining = s.remainingMs()
+                    if (remaining <= 0) break
+                    try {
+                        NotificationManagerCompat.from(this@RestTimerService).notify(NOTIFICATION_ID, build(s))
+                    } catch (_: SecurityException) { }
+                    // Wake just after the next whole-second boundary so the bar and the clock
+                    // change together.
+                    delay(remaining % 1000 + 20)
+                }
                 // Backup in case the alarm is delayed: finish from here too.
-                delay(s.remainingMs() + 1500)
+                delay(1500)
                 timer.complete(expectedEndAt = s.endAt)
             }
         }
@@ -79,12 +88,30 @@ class RestTimerService : LifecycleService() {
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open)
+            // Show the full countdown on a secure lock screen too; it holds nothing private.
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .apply {
                 if (state != null) {
+                    val remainingMs = state.remainingMs()
                     setWhen(state.endAt)
                     setShowWhen(true)
                     setUsesChronometer(true)
                     setChronometerCountDown(true)
+                    // Android 16+: ask to be shown as a Live Update (status bar chip, lock screen).
+                    setRequestPromotedOngoing(true)
+                    val left = progressLeft(remainingMs)
+                    val max = progressMax(state, left)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                        // Live Update style: one segment the length of the rest, drained as time passes.
+                        setStyle(
+                            NotificationCompat.ProgressStyle()
+                                .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(max)))
+                                .setProgress(left)
+                        )
+                    } else {
+                        // Plain bar that empties from full to zero.
+                        setProgress(max, left, false)
+                    }
                 }
             }
             .addAction(0, "-15s", action(RestTimerReceiver.ACTION_MINUS, 10))
@@ -95,6 +122,13 @@ class RestTimerService : LifecycleService() {
 
     companion object {
         const val NOTIFICATION_ID = 1
+
+        /** Bar length in seconds: the rest total, or the time left if +15s pushed it past that. */
+        internal fun progressMax(state: RestState, left: Int): Int = maxOf(state.totalSeconds, left, 1)
+
+        /** Whole seconds left, rounded up so the bar is full at the start and empty at zero. */
+        internal fun progressLeft(remainingMs: Long): Int =
+            ((remainingMs + 999) / 1000).toInt()
 
         /** True while the service exists in this process. */
         @Volatile var running = false

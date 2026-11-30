@@ -55,6 +55,7 @@ class RestTimer(private val context: Context, private val soundProvider: () -> R
     }
 
     fun start(seconds: Int) {
+        dismissDone()
         if (seconds <= 0) return
         set(RestState(System.currentTimeMillis() + seconds * 1000L, seconds))
     }
@@ -69,6 +70,12 @@ class RestTimer(private val context: Context, private val soundProvider: () -> R
     fun skip() {
         cancelAlarm()
         clear()
+        dismissDone()
+    }
+
+    /** Removes the "Rest complete" notification once it's no longer news (the next set started). */
+    fun dismissDone() {
+        NotificationManagerCompat.from(context).cancel(DONE_NOTIFICATION_ID)
     }
 
     /** Called by the alarm (or the service as a backup) when the countdown reaches zero. */
