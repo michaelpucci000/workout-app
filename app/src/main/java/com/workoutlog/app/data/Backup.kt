@@ -3,7 +3,9 @@ package com.workoutlog.app.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
+import java.io.DataInputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -21,8 +23,7 @@ class BackupManager(private val context: Context, private val db: () -> AppDatab
 
     /** Writes a full backup to [out]. Safe to call while the app is in use. */
     fun writeZip(out: OutputStream) {
-        // Fold the write-ahead log into the main file so a single file holds everything.
-        db().openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
+        checkpoint()
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(MANIFEST))
             zip.write(
@@ -45,6 +46,20 @@ class BackupManager(private val context: Context, private val db: () -> AppDatab
     }
 
     fun writeZip(file: File) = file.outputStream().use { writeZip(it) }
+
+    /**
+     * Folds the write-ahead log into the main file so that file alone holds everything. A blocked
+     * checkpoint leaves recent changes out, so it is checked and retried rather than ignored.
+     */
+    private fun checkpoint() {
+        val sql = db().openHelper.writableDatabase
+        repeat(CHECKPOINT_TRIES) {
+            val busy = sql.query("PRAGMA wal_checkpoint(TRUNCATE)").use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            if (busy == 0) return
+            Thread.sleep(200)
+        }
+        throw IOException("The database is busy, so the backup was not made. Try again in a moment.")
+    }
 
     class BadBackup(message: String) : Exception(message)
 
@@ -73,7 +88,7 @@ class BackupManager(private val context: Context, private val db: () -> AppDatab
             if (m.optString("app") != "workoutlog") throw BadBackup("This file isn't a Workout Log backup.")
             if (m.optInt("schemaVersion") > AppDatabase.VERSION) throw BadBackup("This backup is from a newer version of the app. Update the app first.")
             val newDb = File(staging, DB_ENTRY)
-            if (!newDb.exists() || newDb.inputStream().use { String(it.readNBytes(15)) } != "SQLite format 3") {
+            if (!isSqlite(newDb)) {
                 throw BadBackup("The backup is damaged (no database inside).")
             }
 
@@ -100,8 +115,16 @@ class BackupManager(private val context: Context, private val db: () -> AppDatab
         }
     }
 
+    /** Checks the file header. (InputStream.readNBytes would crash below Android 13.) */
+    private fun isSqlite(file: File): Boolean = file.exists() && runCatching {
+        val head = ByteArray(15)
+        DataInputStream(file.inputStream()).use { it.readFully(head) }
+        String(head) == "SQLite format 3"
+    }.getOrDefault(false)
+
     companion object {
         const val MANIFEST = "manifest.json"
         const val DB_ENTRY = "workoutlog.db"
+        private const val CHECKPOINT_TRIES = 10
     }
 }
