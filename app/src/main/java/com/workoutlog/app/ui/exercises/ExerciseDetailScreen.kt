@@ -197,20 +197,10 @@ private fun ChartsTab(d: ExerciseDetail) {
             val last = points.last().value
             val best = points.maxOf { it.value }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallStat("Best", metric.format(best), Modifier.weight(1f))
-                SmallStat("Change", (if (last >= first) "+" else "−") + metric.format(kotlin.math.abs(last - first)), Modifier.weight(1f))
-                SmallStat("Sessions", points.size.toString(), Modifier.weight(1f))
+                StatTile("Best", metric.format(best), Modifier.weight(1f), small = true)
+                StatTile("Change", (if (last >= first) "+" else "−") + metric.format(kotlin.math.abs(last - first)), Modifier.weight(1f), small = true)
+                StatTile("Sessions", points.size.toString(), Modifier.weight(1f), small = true)
             }
-        }
-    }
-}
-
-@Composable
-private fun SmallStat(label: String, value: String, modifier: Modifier) {
-    DecoCard(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
     }
 }

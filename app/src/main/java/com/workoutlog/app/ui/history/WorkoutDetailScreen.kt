@@ -116,10 +116,10 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
             item {
                 Text(fmtDateTime(full.workout.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Stat("Time", fmtDurationShort(full.durationMs()))
-                    if (volume > 0) Stat("Volume", "${fmtNum(volume)} lb")
-                    Stat("Sets", full.doneSets.size.toString())
-                    if (d.prs.isNotEmpty()) Stat("PRs", d.prs.distinctBy { it.setId }.size.toString())
+                    InlineStat("Time", fmtDurationShort(full.durationMs()))
+                    if (volume > 0) InlineStat("Volume", "${fmtNum(volume)} lb")
+                    InlineStat("Sets", full.doneSets.size.toString())
+                    if (d.prs.isNotEmpty()) InlineStat("PRs", d.prs.distinctBy { it.setId }.size.toString())
                 }
                 if (full.workout.notes.isNotBlank()) Text(full.workout.notes, Modifier.padding(top = 8.dp))
             }
@@ -163,13 +163,5 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
         confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
     )
-}
-
-@Composable
-private fun Stat(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    }
 }
 

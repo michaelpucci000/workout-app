@@ -98,9 +98,9 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
             if (vm.prs.isNotEmpty()) item { RecordsCard(full, vm.prs) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Stat("Duration", fmtElapsed(s.durationMs), Modifier.weight(1f))
-                    Stat("Volume", "${fmtNum(s.volumeLb)} lb", Modifier.weight(1f))
-                    Stat("Sets", s.sets.toString(), Modifier.weight(1f))
+                    StatTile("Duration", fmtElapsed(s.durationMs), Modifier.weight(1f))
+                    StatTile("Volume", "${fmtNum(s.volumeLb)} lb", Modifier.weight(1f))
+                    StatTile("Sets", s.sets.toString(), Modifier.weight(1f))
                 }
             }
             items(full.ordered) { we ->
@@ -173,12 +173,3 @@ private fun RoutineChangesCard(c: Repository.RoutineChanges, updated: Boolean, o
     }
 }
 
-@Composable
-private fun Stat(label: String, value: String, modifier: Modifier) {
-    DecoCard(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        }
-    }
-}

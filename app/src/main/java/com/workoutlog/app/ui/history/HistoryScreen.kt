@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -117,10 +116,10 @@ fun WorkoutCardView(card: WorkoutCard, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                MiniStat("Time", fmtDurationShort(card.durationMs))
-                if (card.volume > 0) MiniStat("Volume", "${fmtNum(card.volume)} lb")
-                MiniStat("Sets", card.sets.toString())
-                if (card.prs.isNotEmpty()) MiniStat("PRs", card.prs.distinctBy { it.setId }.size.toString(), trophy = true)
+                InlineStat("Time", fmtDurationShort(card.durationMs), small = true)
+                if (card.volume > 0) InlineStat("Volume", "${fmtNum(card.volume)} lb", small = true)
+                InlineStat("Sets", card.sets.toString(), small = true)
+                if (card.prs.isNotEmpty()) InlineStat("PRs", card.prs.distinctBy { it.setId }.size.toString(), small = true, trophy = true)
             }
             val ordered = card.full.ordered
             ordered.take(5).forEach { we ->
@@ -141,17 +140,6 @@ fun WorkoutCardView(card: WorkoutCard, onClick: () -> Unit) {
                 "+${ordered.size - 5} more", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun MiniStat(label: String, value: String, trophy: Boolean = false) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (trophy) Icon(Icons.Filled.EmojiEvents, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.tertiary)
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }
