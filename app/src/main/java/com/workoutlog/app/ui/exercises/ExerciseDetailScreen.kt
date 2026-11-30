@@ -58,6 +58,7 @@ import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.charts.ChartPoint
 import com.workoutlog.app.ui.charts.LineChart
 import com.workoutlog.app.ui.describeSet
+import com.workoutlog.app.ui.setLabels
 import com.workoutlog.app.ui.fmtDate
 import com.workoutlog.app.ui.fmtDayHeader
 import com.workoutlog.app.ui.fmtDuration
@@ -293,9 +294,10 @@ private fun HistoryTab(d: ExerciseDetail, onOpenWorkout: (Long) -> Unit) {
                 Column(Modifier.padding(12.dp)) {
                     Text(sets.first().workoutName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(fmtDayHeader(sets.first().startedAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val labels = setLabels(sets.map { it.set.setType })
                     sets.forEachIndexed { i, h ->
                         Text(
-                            "${h.set.setType.short.ifEmpty { "${i + 1}" }}   ${describeSet(d.exercise.type, h.set)}",
+                            "${labels[i]}   ${describeSet(d.exercise.type, h.set)}",
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp),
                         )
                     }

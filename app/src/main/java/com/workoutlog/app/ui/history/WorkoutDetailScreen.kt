@@ -56,7 +56,7 @@ import com.workoutlog.app.ui.describeSet
 import com.workoutlog.app.ui.fmtDateTime
 import com.workoutlog.app.ui.fmtDurationShort
 import com.workoutlog.app.ui.fmtNum
-import com.workoutlog.app.ui.setNumbers
+import com.workoutlog.app.ui.setLabels
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.mapLatest
@@ -135,11 +135,11 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
                             modifier = Modifier.clickable { onOpenExercise(we.exercise.id) }.padding(vertical = 4.dp),
                         )
                         val sets = we.orderedSets
-                        val numbers = setNumbers(sets.map { it.setType })
+                        val labels = setLabels(sets.map { it.setType })
                         sets.forEachIndexed { i, set ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    set.setType.short.ifEmpty { numbers[i].toString() }, Modifier.width(32.dp),
+                                    labels[i], Modifier.width(32.dp),
                                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(describeSet(we.exercise.type, set), Modifier.weight(1f))

@@ -43,6 +43,7 @@ import com.workoutlog.app.data.WorkoutFull
 import com.workoutlog.app.data.WorkoutSummary
 import com.workoutlog.app.ui.appViewModel
 import com.workoutlog.app.ui.describeSet
+import com.workoutlog.app.ui.setLabels
 import com.workoutlog.app.ui.fmtElapsed
 import com.workoutlog.app.ui.fmtNum
 import kotlinx.coroutines.launch
@@ -107,9 +108,10 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
                 DecoCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(we.exercise.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        val labels = setLabels(we.orderedSets.map { it.setType })
                         we.orderedSets.forEachIndexed { i, set ->
                             Text(
-                                "${i + 1}.  ${describeSet(we.exercise.type, set)}" +
+                                "${labels[i]}.  ${describeSet(we.exercise.type, set)}" +
                                     if (set.setType.short.isNotEmpty()) "  (${set.setType.label})" else "",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
