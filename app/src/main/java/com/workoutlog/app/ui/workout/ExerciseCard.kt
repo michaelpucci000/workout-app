@@ -50,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -214,6 +216,8 @@ private fun SetRow(
     editing: Boolean,
 ) {
     val extra = LocalExtraColors.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val values = set.values
     val green = set.done && !editing
     val fieldBg = if (green) extra.doneRow else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -251,7 +255,12 @@ private fun SetRow(
             type, values, { vm.setValues(set, it) }, background = fieldBg,
             placeholders = prev?.values,
         )
-        if (!editing) DoneButton(set.done) { vm.toggleDone(we, set) } else Spacer(Modifier.width(2.dp))
+        if (!editing) DoneButton(set.done) {
+            // Finishing a set ends typing: drop focus and put the keypad away.
+            focusManager.clearFocus()
+            keyboard?.hide()
+            vm.toggleDone(we, set)
+        } else Spacer(Modifier.width(2.dp))
     }
 }
 
