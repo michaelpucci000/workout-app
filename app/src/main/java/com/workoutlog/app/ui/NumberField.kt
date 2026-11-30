@@ -88,6 +88,9 @@ fun SetValueField(
             } else if (replacePending && next.text == field.text) {
                 // Keep everything selected until the first keystroke.
                 next.copy(selection = TextRange(0, next.text.length))
+            } else if (!focused) {
+                // A selection change arriving after focus left must not bring the highlight back.
+                next.copy(selection = TextRange(next.text.length))
             } else next
             if (field.text != value) onValueChange(field.text)
         },
@@ -106,7 +109,11 @@ fun SetValueField(
                     replacePending = true
                     field = field.copy(selection = TextRange(0, field.text.length))
                 }
-                if (!it.isFocused) replacePending = false
+                if (!it.isFocused && focused) {
+                    // Drop the select-all so the highlight doesn't linger on a field that's no longer active.
+                    replacePending = false
+                    field = field.copy(selection = TextRange(field.text.length))
+                }
                 focused = it.isFocused
             },
         decorationBox = { inner ->
