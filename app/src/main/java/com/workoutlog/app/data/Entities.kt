@@ -147,7 +147,15 @@ data class WorkoutSet(
     val distance: Double? = null,
     val done: Boolean = false,
     val completedAt: Long? = null,
-)
+) {
+    /** True when none of the values this exercise type logs are filled in. */
+    fun hasNoValues(type: ExerciseType) = when (type) {
+        ExerciseType.WEIGHT_REPS, ExerciseType.ASSISTED_BODYWEIGHT -> weight == null && reps == null
+        ExerciseType.BODYWEIGHT_REPS -> reps == null
+        ExerciseType.DURATION -> durationSec == null
+        ExerciseType.DISTANCE_TIME -> distance == null && durationSec == null
+    }
+}
 
 // ---- Relations ----
 

@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workoutlog.app.WorkoutApp
 import com.workoutlog.app.data.AppSettings
-import com.workoutlog.app.data.ExerciseType
 import com.workoutlog.app.data.PrType
 import com.workoutlog.app.ui.describeSet
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -108,15 +107,8 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
         }
         // Checking an empty set copies the previous values, like tapping "Previous".
         val prev = previous.value[we.exercise.id]?.getOrNull(we.orderedSets.indexOfFirst { it.id == set.id })
-        repo.setDone(set.id, true, fill = prev?.takeIf { isEmpty(we.exercise.type, set) })
+        repo.setDone(set.id, true, we.exercise.type, fillIfEmpty = prev)
         maybeStartRest(we)
-    }
-
-    private fun isEmpty(type: ExerciseType, s: WorkoutSet) = when (type) {
-        ExerciseType.WEIGHT_REPS, ExerciseType.ASSISTED_BODYWEIGHT -> s.weight == null && s.reps == null
-        ExerciseType.BODYWEIGHT_REPS -> s.reps == null
-        ExerciseType.DURATION -> s.durationSec == null
-        ExerciseType.DISTANCE_TIME -> s.distance == null && s.durationSec == null
     }
 
     private suspend fun maybeStartRest(we: WorkoutExerciseFull) {

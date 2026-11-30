@@ -251,9 +251,16 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
 
     suspend fun setSetType(setId: Long, type: SetType) = workouts.setSetType(setId, type)
 
-    /** Marks a set done or not done, reading the latest values first. */
-    suspend fun setDone(setId: Long, done: Boolean, fill: WorkoutSet? = null): WorkoutSet? = db.withTransaction {
+    /**
+     * Marks a set done or not done, reading the latest values first. When checking a set that is
+     * still empty in the database, [fillIfEmpty] (last time's set) supplies its values. Emptiness is
+     * judged here, not from the screen, so a value typed just before the tap is never overwritten.
+     */
+    suspend fun setDone(
+        setId: Long, done: Boolean, type: ExerciseType = ExerciseType.WEIGHT_REPS, fillIfEmpty: WorkoutSet? = null,
+    ): WorkoutSet? = db.withTransaction {
         val cur = workouts.getSet(setId) ?: return@withTransaction null
+        val fill = fillIfEmpty?.takeIf { done && cur.hasNoValues(type) }
         val updated = cur.copy(
             done = done,
             completedAt = if (done) System.currentTimeMillis() else null,
