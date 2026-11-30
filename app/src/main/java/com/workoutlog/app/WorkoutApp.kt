@@ -51,7 +51,6 @@ class WorkoutApp : Application() {
         repository = Repository(db, settings)
         hevyImporter = HevyImporter(db)
         backup = BackupManager(this) { db }
-        createHevyRoutinesOnce()
         appScope.launch { settings.settings.collect { restSoundName = it.restSound } }
         restTimer = RestTimer(this) {
             // Only right after a cold start (woken by the alarm) can the setting still be unread.
@@ -67,17 +66,6 @@ class WorkoutApp : Application() {
         open().use { backup.restore(it) }
         restartPending = true
     }.await()
-
-    /** One-time setup: routines from my last three Hevy workouts (see Repository). */
-    private fun createHevyRoutinesOnce() {
-        val prefs = getSharedPreferences("one_time", MODE_PRIVATE)
-        if (prefs.getBoolean("hevy_routines_v1", false)) return
-        appScope.launch(Dispatchers.IO) {
-            val made = runCatching { repository.createRoutinesFromHevyWorkouts() }.getOrDefault(emptyList())
-            // Only mark it done once the Hevy workouts were there to copy.
-            if (made.isNotEmpty()) prefs.edit().putBoolean("hevy_routines_v1", true).apply()
-        }
-    }
 
     /** Relaunches the app, used after restoring a backup so everything reloads from the new data. */
     fun restart() {

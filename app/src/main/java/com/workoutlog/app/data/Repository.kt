@@ -2,7 +2,6 @@ package com.workoutlog.app.data
 
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 
 data class WorkoutSummary(
     val workoutId: Long,
@@ -87,49 +86,6 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
             }
             id
         }
-
-    /**
-     * Makes a new routine from a workout: only the exercises in it, in the same order, with the
-     * sets I did (types and values) as the planned sets. Supersets carry over.
-     */
-    suspend fun saveWorkoutAsRoutine(workoutId: Long, name: String): Long {
-        val full = workouts.getFull(workoutId) ?: return 0
-        val drafts = full.ordered
-            .map { we -> we to we.orderedSets.filter { it.done || full.workout.finishedAt == null } }
-            .filter { (_, sets) -> sets.isNotEmpty() }
-            .map { (we, sets) ->
-                DraftExercise(
-                    0, we.exercise.id, we.workoutExercise.supersetGroup, false,
-                    sets.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) },
-                )
-            }
-        return saveRoutine(0, name, drafts)
-    }
-
-    /**
-     * One time only: turns my last three Hevy workouts into routines (only the exercises and sets
-     * done that day). Matched by name and start time so test workouts logged here are ignored.
-     */
-    suspend fun createRoutinesFromHevyWorkouts(): List<String> {
-        val zone = java.time.ZoneId.systemDefault()
-        val wanted = listOf(
-            "Legs / Shoulders" to java.time.LocalDateTime.of(2026, 11, 24, 7, 17),
-            "Chest / Tri" to java.time.LocalDateTime.of(2026, 11, 23, 6, 53),
-            "Back / Bi" to java.time.LocalDateTime.of(2026, 11, 22, 16, 46),
-        )
-        val existing = routines.observeAll().first().map { it.routine.name }.toSet()
-        val made = mutableListOf<String>()
-        for ((name, start) in wanted) {
-            val ms = start.atZone(zone).toInstant().toEpochMilli()
-            val workout = workouts.observeFinished().first().firstOrNull {
-                it.workout.name == name && kotlin.math.abs(it.workout.startedAt - ms) < 60_000
-            } ?: continue
-            val routineName = if (name in existing) "$name (from Hevy)" else name
-            saveWorkoutAsRoutine(workout.workout.id, routineName)
-            made += routineName
-        }
-        return made
-    }
 
     suspend fun duplicateRoutine(routineId: Long): Long {
         val src = routines.getFull(routineId) ?: return 0
