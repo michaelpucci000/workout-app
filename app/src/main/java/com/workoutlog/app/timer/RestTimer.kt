@@ -80,12 +80,11 @@ class RestTimer(private val context: Context, private val soundProvider: () -> R
     }
 
     private fun set(s: RestState) {
-        val wasRunning = _state.value != null
         save(s)
         scheduleAlarm(s.endAt)
-        // A running service picks up the new end time from the state flow, so it is only
-        // started fresh (always from the foreground UI) when no timer was running.
-        if (!wasRunning) {
+        // A running service picks up the new end time from the state flow. Otherwise start it,
+        // including after Android killed the app mid-rest (the state survives, the service doesn't).
+        if (!RestTimerService.running) {
             try {
                 ContextCompat.startForegroundService(context, Intent(context, RestTimerService::class.java))
             } catch (_: IllegalStateException) {

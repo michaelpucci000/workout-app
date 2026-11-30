@@ -22,6 +22,16 @@ import kotlinx.coroutines.launch
 class RestTimerService : LifecycleService() {
     private var watcher: Job? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        running = true
+    }
+
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         val timer = (application as WorkoutApp).restTimer
@@ -89,5 +99,9 @@ class RestTimerService : LifecycleService() {
 
     companion object {
         const val NOTIFICATION_ID = 1
+
+        /** True while the service exists in this process. */
+        @Volatile var running = false
+            private set
     }
 }
