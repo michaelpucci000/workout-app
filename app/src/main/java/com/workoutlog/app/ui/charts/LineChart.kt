@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -67,28 +68,21 @@ fun LineChart(points: List<ChartPoint>, format: (Double) -> String, modifier: Mo
     val tMax = points.last().time
     val spansYears = tMax - tMin > 300L * 24 * 3600 * 1000
 
+    /** Selects the point closest in time to a touch at [x] pixels. */
+    fun PointerInputScope.pick(x: Float) {
+        val left = 48.dp.toPx()
+        val w = size.width - left - 8.dp.toPx()
+        val t = tMin + ((x - left) / w).coerceIn(0f, 1f) * (tMax - tMin)
+        selected = points.indices.minBy { abs(points[it].time - t.toLong()) }
+    }
+
     Column(modifier) {
         Text(format(sel.value), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(fmtDate(sel.time), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Canvas(
             Modifier.fillMaxWidth().height(220.dp).padding(top = 12.dp)
-                .pointerInput(points) {
-                    val left = 48.dp.toPx()
-                    fun pick(x: Float) {
-                        val w = size.width - left - 8.dp.toPx()
-                        val t = tMin + ((x - left) / w).coerceIn(0f, 1f) * (tMax - tMin)
-                        selected = points.indices.minBy { abs(points[it].time - t.toLong()) }
-                    }
-                    detectTapGestures { pick(it.x) }
-                }
-                .pointerInput(points) {
-                    val left = 48.dp.toPx()
-                    detectHorizontalDragGestures { change, _ ->
-                        val w = size.width - left - 8.dp.toPx()
-                        val t = tMin + ((change.position.x - left) / w).coerceIn(0f, 1f) * (tMax - tMin)
-                        selected = points.indices.minBy { abs(points[it].time - t.toLong()) }
-                    }
-                },
+                .pointerInput(points) { detectTapGestures { pick(it.x) } }
+                .pointerInput(points) { detectHorizontalDragGestures { change, _ -> pick(change.position.x) } },
         ) {
             val left = 48.dp.toPx()
             val right = size.width - 8.dp.toPx()
