@@ -175,18 +175,17 @@ fun ExerciseEditScreen(id: Long, onBack: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExerciseThumb(vm.photoPath, size = 96, onClick = { viewPhoto = true })
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(shape = DecoShape, onClick = {
-                            cameraUri = Photos.cameraUri(context).also { camera.launch(it) }
-                        }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.size(6.dp)); Text("Camera")
-                        }
-                        OutlinedButton(shape = DecoShape, onClick = {
-                            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Icon(Icons.Filled.PhotoLibrary, null); Spacer(Modifier.size(6.dp)); Text("Gallery")
-                        }
+                // Stacked rather than side by side, so large fonts can't squeeze a label into one letter per line.
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(shape = DecoShape, onClick = {
+                        cameraUri = Photos.cameraUri(context).also { camera.launch(it) }
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.size(6.dp)); Text("Camera", maxLines = 1)
+                    }
+                    OutlinedButton(shape = DecoShape, onClick = {
+                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Icon(Icons.Filled.PhotoLibrary, null); Spacer(Modifier.size(6.dp)); Text("Gallery", maxLines = 1)
                     }
                     if (vm.photoPath != null) TextButton(onClick = { vm.setPhoto(null) }) { Text("Remove photo") }
                 }
@@ -196,7 +195,7 @@ fun ExerciseEditScreen(id: Long, onBack: () -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth(),
             )
-            DropdownField("Muscle group", vm.muscle, listOf("") + MUSCLE_GROUPS, { it.ifEmpty { "None" } }, { vm.muscle = it }, Modifier.fillMaxWidth())
+            MuscleGroupFields(vm.muscle, { vm.muscle = it }, Modifier.fillMaxWidth())
             DropdownField("Equipment", vm.equipment, listOf("") + EQUIPMENT, { it.ifEmpty { "None" } }, { vm.equipment = it }, Modifier.fillMaxWidth())
             DropdownField("Exercise type", vm.type, ExerciseType.entries, { it.label }, { vm.type = it }, Modifier.fillMaxWidth())
             DropdownField(

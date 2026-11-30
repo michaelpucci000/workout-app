@@ -44,3 +44,26 @@ fun <T> DropdownField(
         }
     }
 }
+
+/**
+ * Muscle group plus an optional sub-group (e.g. Back, then Upper lats). The second field only
+ * shows when the chosen group has sub-groups. [value] is the stored form, see [muscleValue].
+ */
+@Composable
+fun MuscleGroupFields(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val main = muscleMain(value)
+    val sub = muscleSub(value)
+    // Keep a value saved from elsewhere (e.g. an older custom group) selectable instead of hiding it.
+    val mains = (listOf("") + MUSCLE_GROUPS).let { if (main.isNotEmpty() && main !in it) it + main else it }
+    DropdownField(
+        "Muscle group", main, mains, { it.ifEmpty { "None" } },
+        { if (it != main) onChange(it) }, modifier,
+    )
+    val subs = MUSCLE_SUBGROUPS[main].orEmpty().let { if (sub.isNotEmpty() && sub !in it) it + sub else it }
+    if (subs.isNotEmpty()) {
+        DropdownField(
+            "Sub-group (optional)", sub, listOf("") + subs, { it.ifEmpty { "Any / whole $main" } },
+            { onChange(muscleValue(main, it)) }, modifier,
+        )
+    }
+}

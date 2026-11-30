@@ -57,10 +57,14 @@ import com.workoutlog.app.data.Exercise
 import com.workoutlog.app.ui.appViewModel
 import java.io.File
 
-/** Search text plus optional muscle group and equipment filters. */
+/**
+ * Search text plus optional muscle group and equipment filters. The muscle filter is a main group
+ * and also matches that group's sub-groups; search text also matches the sub-group name.
+ */
 fun filterExercises(all: List<Exercise>, query: String, muscle: String?, equipment: String?) = all.filter {
-    (query.isBlank() || it.name.contains(query.trim(), ignoreCase = true)) &&
-        (muscle == null || it.muscleGroup == muscle) &&
+    (query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) ||
+        muscleSub(it.muscleGroup).contains(query.trim(), ignoreCase = true)) &&
+        (muscle == null || muscleMain(it.muscleGroup) == muscle) &&
         (equipment == null || it.equipment == equipment)
 }
 
@@ -124,7 +128,7 @@ fun FilterRow(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterDropdown("Muscle", muscle, all.map { it.muscleGroup }.filter { it.isNotBlank() }.distinct().sorted(), onMuscle)
+        FilterDropdown("Muscle", muscle, all.map { muscleMain(it.muscleGroup) }.filter { it.isNotBlank() }.distinct().sorted(), onMuscle)
         FilterDropdown("Equipment", equipment, all.map { it.equipment }.filter { it.isNotBlank() }.distinct().sorted(), onEquipment)
     }
 }
