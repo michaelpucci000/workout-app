@@ -2,6 +2,7 @@ package com.workoutlog.app.ui.workout
 
 import androidx.compose.foundation.layout.Arrangement
 import com.workoutlog.app.ui.appBarColors
+import com.workoutlog.app.ui.StatTile
 import com.workoutlog.app.ui.DecoShape
 import com.workoutlog.app.ui.DecoCard
 import androidx.compose.foundation.layout.Column
