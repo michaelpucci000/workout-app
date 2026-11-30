@@ -55,6 +55,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.workoutlog.app.data.Repository
+import com.workoutlog.app.timer.RestTimer
 import com.workoutlog.app.data.RoutineFull
 import com.workoutlog.app.data.Workout
 import com.workoutlog.app.ui.MoveUpBadge
@@ -72,13 +73,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class HomeViewModel(private val repo: Repository) : ViewModel() {
+class HomeViewModel(private val repo: Repository, private val restTimer: RestTimer) : ViewModel() {
     val routines = repo.observeRoutines().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val active = repo.observeActiveWorkout().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun start(routineId: Long?, then: (Long) -> Unit) = viewModelScope.launch { then(repo.startWorkout(routineId)) }
     fun discardAndStart(activeId: Long, routineId: Long?, then: (Long) -> Unit) = viewModelScope.launch {
         repo.discardWorkout(activeId)
+        restTimer.skip() // the discarded workout's rest timer
         then(repo.startWorkout(routineId))
     }
     fun duplicate(id: Long) = viewModelScope.launch { repo.duplicateRoutine(id) }
@@ -89,7 +91,7 @@ class HomeViewModel(private val repo: Repository) : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
-    val vm = appViewModel { HomeViewModel(it.repository) }
+    val vm = appViewModel { HomeViewModel(it.repository, it.restTimer) }
     val routines by vm.routines.collectAsStateWithLifecycle()
     val active by vm.active.collectAsStateWithLifecycle()
     var pendingStart by remember { mutableStateOf<Long?>(null) }
