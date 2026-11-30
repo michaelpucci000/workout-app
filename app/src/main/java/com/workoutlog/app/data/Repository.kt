@@ -9,8 +9,6 @@ data class WorkoutSummary(
     val durationMs: Long,
     val volumeLb: Double,
     val sets: Int,
-    val exercises: Int,
-    val routineId: Long?,
 )
 
 class Repository(private val db: AppDatabase, private val settings: SettingsRepository) {
@@ -315,8 +313,6 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
             durationMs = (full.workout.finishedAt ?: System.currentTimeMillis()) - full.workout.startedAt,
             volumeLb = volume,
             sets = doneSets.size,
-            exercises = full.exercises.count { we -> we.sets.any { it.done } },
-            routineId = full.workout.routineId,
         )
     }
 
