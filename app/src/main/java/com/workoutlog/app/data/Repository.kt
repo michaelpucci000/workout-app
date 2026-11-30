@@ -46,6 +46,9 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         val distance: Double? = null,
     )
 
+    private fun RoutineSet.toDraft() = DraftSet(setType, weight, reps, durationSec, distance)
+    private fun WorkoutSet.toDraft() = DraftSet(setType, weight, reps, durationSec, distance)
+
     data class DraftExercise(
         /** 0 for a new slot. Kept stable so the move-up link from workouts survives edits. */
         val routineExerciseId: Long,
@@ -90,7 +93,7 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         val drafts = src.ordered.map { re ->
             DraftExercise(
                 0, re.exercise.id, re.routineExercise.supersetGroup, re.routineExercise.moveUp,
-                re.sets.sortedBy { it.position }.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) },
+                re.sets.sortedBy { it.position }.map { it.toDraft() },
             )
         }
         return saveRoutine(0, "${src.routine.name} (copy)", drafts)
@@ -361,10 +364,8 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
         val deltas = full.exercises.mapNotNull { we -> we.workoutExercise.routineExerciseId?.let { it to we.workoutExercise.setDelta } }
             .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
 
-        fun draftSet(s: RoutineSet) = DraftSet(s.setType, s.weight, s.reps, s.durationSec, s.distance)
-
         val result = routine.ordered.filter { it.routineExercise.id !in removedIds }.map { slot ->
-            val planned = slot.sets.sortedBy { it.position }.map(::draftSet)
+            val planned = slot.sets.sortedBy { it.position }.map { it.toDraft() }
             val delta = deltas[slot.routineExercise.id] ?: 0
             val sets = when {
                 delta > 0 -> planned + List(delta) { planned.lastOrNull()?.copy(setType = SetType.NORMAL) ?: DraftSet() }
@@ -385,7 +386,7 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
             }
             val added = DraftExercise(
                 0, we.exercise.id, null, false,
-                we.orderedSets.map { DraftSet(it.setType, it.weight, it.reps, it.durationSec, it.distance) }.ifEmpty { listOf(DraftSet()) },
+                we.orderedSets.map { it.toDraft() }.ifEmpty { listOf(DraftSet()) },
             )
             result.add(anchor + 1, added)
             anchor += 1
