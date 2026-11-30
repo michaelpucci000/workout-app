@@ -101,7 +101,7 @@ private fun metricsFor(type: ExerciseType): List<Metric> = when (type) {
     )
     ExerciseType.BODYWEIGHT_REPS -> listOf(Metric("Most reps", { it.maxReps?.toDouble() }, { "${it.toInt()} reps" }))
     ExerciseType.ASSISTED_BODYWEIGHT -> listOf(
-        Metric("Assist weight", { it.heaviest }, lb),
+        Metric("Assist weight", { it.lightest }, lb),
         Metric("Most reps", { it.maxReps?.toDouble() }, { "${it.toInt()} reps" }),
     )
     ExerciseType.DURATION -> listOf(Metric("Longest", { it.duration?.toDouble() }, { fmtDuration(it.toInt()) }))

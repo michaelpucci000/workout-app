@@ -125,6 +125,8 @@ data class SessionStats(
     val workoutId: Long,
     val date: Long,
     val heaviest: Double?,
+    /** Lightest weight; for assisted exercises the least assistance, which is the best. */
+    val lightest: Double?,
     val e1rm: Double?,
     val volume: Double,
     val bestSetVolume: Double?,
@@ -141,6 +143,7 @@ fun sessionStats(rows: List<HistorySet>): List<SessionStats> =
             workoutId = w.first().workoutId,
             date = w.first().startedAt,
             heaviest = weighted.maxOfOrNull { it.weight!! },
+            lightest = weighted.minOfOrNull { it.weight!! },
             e1rm = weighted.maxOfOrNull { e1rm(it.weight!!, it.reps!!) },
             volume = weighted.sumOf { it.weight!! * it.reps!! },
             bestSetVolume = weighted.maxOfOrNull { it.weight!! * it.reps!! },
