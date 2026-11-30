@@ -35,7 +35,12 @@ jobs:
         run: ./gradlew testDebugUnitTest
 
       - name: Lint
-        run: ./gradlew lintDebug
+        # On failure, print the whole report so it can be read from the log.
+        run: |
+          ./gradlew lintDebug || {
+            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+            exit 1
+          }
 
       - name: Upload reports
         if: always()
