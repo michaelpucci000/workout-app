@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.workoutlog.app.data.ExerciseType
 import com.workoutlog.app.data.PrHit
 import com.workoutlog.app.data.Repository
 import com.workoutlog.app.data.WorkoutFull
@@ -108,8 +107,7 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
     ) { pad ->
         if (full == null) return@Scaffold
         val prsBySet = d.prs.groupBy { it.setId }
-        val done = full.exercises.flatMap { we -> we.sets.filter { it.done }.map { we.exercise.type to it } }
-        val volume = done.sumOf { (t, s) -> if (t == ExerciseType.WEIGHT_REPS) (s.weight ?: 0.0) * (s.reps ?: 0) else 0.0 }
+        val volume = full.volumeLb
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -118,9 +116,9 @@ fun WorkoutDetailScreen(workoutId: Long, onBack: () -> Unit, onEdit: () -> Unit,
             item {
                 Text(fmtDateTime(full.workout.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Stat("Time", fmtDurationShort((full.workout.finishedAt ?: full.workout.startedAt) - full.workout.startedAt))
+                    Stat("Time", fmtDurationShort(full.durationMs()))
                     if (volume > 0) Stat("Volume", "${fmtNum(volume)} lb")
-                    Stat("Sets", done.size.toString())
+                    Stat("Sets", full.doneSets.size.toString())
                     if (d.prs.isNotEmpty()) Stat("PRs", d.prs.distinctBy { it.setId }.size.toString())
                 }
                 if (full.workout.notes.isNotBlank()) Text(full.workout.notes, Modifier.padding(top = 8.dp))

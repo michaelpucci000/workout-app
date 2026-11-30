@@ -303,16 +303,12 @@ class Repository(private val db: AppDatabase, private val settings: SettingsRepo
     }
 
     fun summarize(full: WorkoutFull): WorkoutSummary {
-        val doneSets = full.exercises.flatMap { we -> we.sets.filter { it.done }.map { we.exercise to it } }
-        val volume = doneSets.sumOf { (ex, s) ->
-            if (ex.type == ExerciseType.WEIGHT_REPS) (s.weight ?: 0.0) * (s.reps ?: 0) else 0.0
-        }
         return WorkoutSummary(
             workoutId = full.workout.id,
             name = full.workout.name,
-            durationMs = (full.workout.finishedAt ?: System.currentTimeMillis()) - full.workout.startedAt,
-            volumeLb = volume,
-            sets = doneSets.size,
+            durationMs = full.durationMs(ifUnfinished = System.currentTimeMillis()),
+            volumeLb = full.volumeLb,
+            sets = full.doneSets.size,
         )
     }
 
