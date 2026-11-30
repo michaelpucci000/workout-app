@@ -8,6 +8,7 @@ import com.workoutlog.app.data.PrType
 import com.workoutlog.app.ui.describeSet
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.workoutlog.app.data.SetType
+import com.workoutlog.app.data.WorkoutExercise
 import com.workoutlog.app.data.WorkoutExerciseFull
 import com.workoutlog.app.data.WorkoutFull
 import com.workoutlog.app.data.WorkoutSet
@@ -27,6 +28,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+private fun link(list: List<WorkoutExercise>, from: Int, to: Int) =
+    linkSuperset(list, from, to, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) })
+
+private fun unlink(list: List<WorkoutExercise>, idx: Int) =
+    unlinkSuperset(list, idx, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) })
 
 sealed interface WorkoutUi {
     data object Loading : WorkoutUi
@@ -148,7 +155,7 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
     fun removeExercise(weId: Long) = viewModelScope.launch {
         val list = current()?.ordered?.map { it.workoutExercise } ?: return@launch
         val idx = list.indexOfFirst { it.id == weId }
-        if (idx >= 0) repo.setWorkoutSuperset(unlinkSuperset(list, idx, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) }))
+        if (idx >= 0) repo.setWorkoutSuperset(unlink(list, idx))
         repo.removeWorkoutExercise(weId)
     }
 
@@ -159,16 +166,13 @@ class WorkoutViewModel(private val app: WorkoutApp, val editWorkoutId: Long? = n
 
     fun superset(sourceWeId: Long, targetWeId: Long) = viewModelScope.launch {
         val list = current()?.ordered?.map { it.workoutExercise } ?: return@launch
-        val linked = linkSuperset(
-            list, list.indexOfFirst { it.id == sourceWeId }, list.indexOfFirst { it.id == targetWeId },
-            { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) },
-        )
+        val linked = link(list, list.indexOfFirst { it.id == sourceWeId }, list.indexOfFirst { it.id == targetWeId })
         repo.setWorkoutSuperset(linked.mapIndexed { i, w -> w.copy(position = i) })
     }
 
     fun unsuperset(weId: Long) = viewModelScope.launch {
         val list = current()?.ordered?.map { it.workoutExercise } ?: return@launch
-        repo.setWorkoutSuperset(unlinkSuperset(list, list.indexOfFirst { it.id == weId }, { it.supersetGroup }, { w, g -> w.copy(supersetGroup = g) }))
+        repo.setWorkoutSuperset(unlink(list, list.indexOfFirst { it.id == weId }))
     }
 
     fun setTimes(start: Long, end: Long) = viewModelScope.launch { current()?.let { repo.setWorkoutTimes(it.workout.id, start, end) } }

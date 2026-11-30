@@ -89,6 +89,12 @@ data class EditItem(
     val sets: List<EditSet>,
 )
 
+private fun link(items: List<EditItem>, from: Int, to: Int) =
+    linkSuperset(items, from, to, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) })
+
+private fun unlink(items: List<EditItem>, idx: Int) =
+    unlinkSuperset(items, idx, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) })
+
 class RoutineEditViewModel(private val repo: Repository, private val routineId: Long) : ViewModel() {
     var loaded by mutableStateOf(routineId == 0L)
         private set
@@ -127,17 +133,14 @@ class RoutineEditViewModel(private val repo: Repository, private val routineId: 
     fun update(key: Long, f: (EditItem) -> EditItem) = change { items = items.map { if (it.key == key) f(it) else it } }
     fun remove(key: Long) = change {
         val idx = items.indexOfFirst { it.key == key }
-        items = unlinkSuperset(items, idx, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) }).filter { it.key != key }
+        items = unlink(items, idx).filter { it.key != key }
     }
     fun reorder(keys: List<Long>) = change { items = keys.mapNotNull { k -> items.firstOrNull { it.key == k } } }
     fun superset(sourceKey: Long, targetKey: Long) = change {
-        items = linkSuperset(
-            items, items.indexOfFirst { it.key == sourceKey }, items.indexOfFirst { it.key == targetKey },
-            { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) },
-        )
+        items = link(items, items.indexOfFirst { it.key == sourceKey }, items.indexOfFirst { it.key == targetKey })
     }
     fun unsuperset(key: Long) = change {
-        items = unlinkSuperset(items, items.indexOfFirst { it.key == key }, { it.supersetGroup }, { i, g -> i.copy(supersetGroup = g) })
+        items = unlink(items, items.indexOfFirst { it.key == key })
     }
 
     private var saving = false
