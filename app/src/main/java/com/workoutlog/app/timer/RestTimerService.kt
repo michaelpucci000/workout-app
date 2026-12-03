@@ -99,10 +99,9 @@ class RestTimerService : LifecycleService() {
                     val clock = fmtElapsed(remainingMs + 999)
                     setContentTitle("Resting\u2003\u2003$clock")
                     setShortCriticalText(clock)
-                    setWhen(state.endAt)
+                    // No header chronometer: it drew a second, smaller countdown beside the title.
                     setShowWhen(false)
-                    setUsesChronometer(true)
-                    setChronometerCountDown(true)
+                    setUsesChronometer(false)
                     // Android 16+: ask to be shown as a Live Update (status bar chip, lock screen).
                     setRequestPromotedOngoing(true)
                     val left = progressLeft(remainingMs)
