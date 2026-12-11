@@ -24,7 +24,7 @@ class StylesTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun allScreensRenderInAllStyles() {
-        var style by mutableStateOf(AppStyle.GILDED)
+        var style by mutableStateOf(AppStyle.ARENA)
         var screen by mutableStateOf(0)
         rule.setContent {
             AppTheme(style) {

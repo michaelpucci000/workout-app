@@ -1,7 +1,6 @@
 package com.workoutlog.app.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -15,116 +14,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.workoutlog.app.R
-
-// "Gilded Gymnasium": 1920s Art Deco. Engraved small caps for titles, a geometric sans for
-// everything else, brass-gold linework. Dark is emerald-black; light is parchment and ink.
-
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun josefin(weight: Int, italic: Boolean = false) = Font(
-    if (italic) R.font.josefin_sans_italic else R.font.josefin_sans,
-    weight = FontWeight(weight),
-    style = if (italic) FontStyle.Italic else FontStyle.Normal,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
-
-val Josefin = FontFamily(
-    josefin(400), josefin(600), josefin(700),
-    josefin(400, italic = true), josefin(600, italic = true),
-)
-val Marcellus = FontFamily(Font(R.font.marcellus_sc, FontWeight.Normal))
-
-private val base = Typography()
-private fun TextStyle.josefin() = copy(fontFamily = Josefin)
-private fun TextStyle.engraved(size: Int, spacing: Double = 0.04) =
-    copy(fontFamily = Marcellus, fontWeight = FontWeight.Normal, fontSize = size.sp, letterSpacing = (size * spacing).sp)
-
-val DecoTypography = Typography(
-    displayLarge = base.displayLarge.engraved(52),
-    displayMedium = base.displayMedium.engraved(42),
-    displaySmall = base.displaySmall.engraved(34),
-    headlineLarge = base.headlineLarge.engraved(30),
-    headlineMedium = base.headlineMedium.engraved(26),
-    headlineSmall = base.headlineSmall.engraved(24),
-    titleLarge = base.titleLarge.engraved(22),
-    titleMedium = base.titleMedium.engraved(18, 0.02),
-    titleSmall = base.titleSmall.josefin().copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
-    bodyLarge = base.bodyLarge.josefin(),
-    bodyMedium = base.bodyMedium.josefin(),
-    bodySmall = base.bodySmall.josefin(),
-    labelLarge = base.labelLarge.josefin().copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp),
-    labelMedium = base.labelMedium.josefin().copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp),
-    labelSmall = base.labelSmall.josefin().copy(letterSpacing = 1.2.sp),
-)
-
-private val GildedDark = darkColorScheme(
-    primary = Color(0xFFC9A24A),
-    onPrimary = Color(0xFF1A140A),
-    primaryContainer = Color(0xFF2A2616),
-    onPrimaryContainer = Color(0xFFEFE6D2),
-    secondary = Color(0xFFB8A574),
-    onSecondary = Color(0xFF1A140A),
-    secondaryContainer = Color(0xFF22332E),
-    onSecondaryContainer = Color(0xFFEFE6D2),
-    tertiary = Color(0xFFE2C27A),
-    onTertiary = Color(0xFF1A140A),
-    tertiaryContainer = Color(0xFF3A2F12),
-    onTertiaryContainer = Color(0xFFF3E2B5),
-    background = Color(0xFF0D1513),
-    onBackground = Color(0xFFEFE6D2),
-    surface = Color(0xFF0D1513),
-    onSurface = Color(0xFFEFE6D2),
-    surfaceVariant = Color(0xFF1B2A26),
-    onSurfaceVariant = Color(0xFFA39C8A),
-    surfaceContainerLowest = Color(0xFF0A100F),
-    surfaceContainerLow = Color(0xFF14201D),
-    surfaceContainer = Color(0xFF172420),
-    surfaceContainerHigh = Color(0xFF1B2A26),
-    surfaceContainerHighest = Color(0xFF22332E),
-    surfaceTint = Color.Transparent,
-    outline = Color(0xFF6E5D33),
-    outlineVariant = Color(0xFF2F3A2F),
-    error = Color(0xFFE88A7D),
-    onError = Color(0xFF1A140A),
-)
-
-private val GildedLight = lightColorScheme(
-    primary = Color(0xFF8A6A1E),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFEBDDB5),
-    onPrimaryContainer = Color(0xFF3A2C08),
-    secondary = Color(0xFF6B5B33),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE6DCC2),
-    onSecondaryContainer = Color(0xFF2A2412),
-    tertiary = Color(0xFF8A5A12),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF1DDB0),
-    onTertiaryContainer = Color(0xFF3E2A05),
-    background = Color(0xFFF5EFE1),
-    onBackground = Color(0xFF1F2A26),
-    surface = Color(0xFFF5EFE1),
-    onSurface = Color(0xFF1F2A26),
-    surfaceVariant = Color(0xFFEAE1CC),
-    onSurfaceVariant = Color(0xFF5E5848),
-    surfaceContainerLowest = Color(0xFFFFFCF5),
-    surfaceContainerLow = Color(0xFFFBF7EC),
-    surfaceContainer = Color(0xFFF0E8D6),
-    surfaceContainerHigh = Color(0xFFEAE1CC),
-    surfaceContainerHighest = Color(0xFFE2D7BE),
-    surfaceTint = Color.Transparent,
-    outline = Color(0xFFB49A5A),
-    outlineVariant = Color(0xFFDCCFAF),
-    error = Color(0xFFB3261E),
-)
 
 @Immutable
 data class ExtraColors(
@@ -140,20 +30,11 @@ data class ExtraColors(
     val ink: Color = Color.Unspecified,
 )
 
-private val GildedDarkExtra = ExtraColors(
-    doneRow = Color(0xFF17302A), done = Color(0xFF6FBF8E), onDone = Color(0xFF0D1513),
-    gilt = Color(0xFFC9A24A), giltDim = Color(0xFF6E5D33),
-    superset = listOf(Color(0xFF8FB3A0), Color(0xFFC98A6B), Color(0xFFA99BD1), Color(0xFFD4B26A)),
-)
-private val GildedLightExtra = ExtraColors(
-    doneRow = Color(0xFFDDEBDF), done = Color(0xFF2E7D4F), onDone = Color(0xFFFFFFFF),
-    gilt = Color(0xFF8A6A1E), giltDim = Color(0xFFC9B27A),
-    superset = listOf(Color(0xFF2F6B55), Color(0xFF9A4A2A), Color(0xFF5B4A9A), Color(0xFF7A5A10)),
-)
+val LocalExtraColors = staticCompositionLocalOf { ArenaLightExtra }
 
-val LocalExtraColors = staticCompositionLocalOf { GildedDarkExtra }
+// Two styles: Arena (ancient Greek, ArenaTheme.kt) and Classic, the original plain look.
 
-// ---- Classic: the original plain look ----
+// ---- Classic ----
 
 private val ClassicLight = lightColorScheme(
     primary = Color(0xFF2F6FED),
@@ -223,20 +104,15 @@ private val ClassicDarkExtra = ExtraColors(
 )
 
 enum class AppStyle(val label: String) {
-    GILDED("Gilded (Art Deco)"),
     ARENA("Arena (ancient Greek)"),
     CLASSIC("Classic (plain)");
 
     companion object {
-        fun from(name: String?) = entries.firstOrNull { it.name == name } ?: GILDED
+        fun from(name: String?) = entries.firstOrNull { it.name == name } ?: ARENA
     }
 }
 
-val LocalAppStyle = staticCompositionLocalOf { AppStyle.GILDED }
-
-/** True when the Art Deco style is on; its ornaments draw nothing in other styles. */
-val gilded: Boolean
-    @Composable @ReadOnlyComposable get() = LocalAppStyle.current == AppStyle.GILDED
+val LocalAppStyle = staticCompositionLocalOf { AppStyle.ARENA }
 
 /** True when the ancient Greek style is on. */
 val arena: Boolean
@@ -245,39 +121,28 @@ val arena: Boolean
 /** Button and chip shape for the current style. */
 val DecoShape: Shape
     @Composable @ReadOnlyComposable get() = when (LocalAppStyle.current) {
-        AppStyle.GILDED -> CutCornerShape(8.dp)
         AppStyle.ARENA -> RoundedCornerShape(8.dp)
         AppStyle.CLASSIC -> RoundedCornerShape(50)
     }
 
 @Composable
-fun AppTheme(style: AppStyle = AppStyle.GILDED, content: @Composable () -> Unit) {
+fun AppTheme(style: AppStyle = AppStyle.ARENA, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val extra = when (style) {
-        AppStyle.GILDED -> if (dark) GildedDarkExtra else GildedLightExtra
         AppStyle.ARENA -> if (dark) ArenaDarkExtra else ArenaLightExtra
         AppStyle.CLASSIC -> if (dark) ClassicDarkExtra else ClassicLightExtra
     }
     CompositionLocalProvider(LocalExtraColors provides extra, LocalAppStyle provides style) {
         MaterialTheme(
             colorScheme = when (style) {
-                AppStyle.GILDED -> if (dark) GildedDark else GildedLight
                 AppStyle.ARENA -> if (dark) ArenaDark else ArenaLight
                 AppStyle.CLASSIC -> if (dark) ClassicDark else ClassicLight
             },
             typography = when (style) {
-                AppStyle.GILDED -> DecoTypography
                 AppStyle.ARENA -> ArenaTypography
                 AppStyle.CLASSIC -> Typography()
             },
             shapes = when (style) {
-                AppStyle.GILDED -> Shapes(
-                    extraSmall = CutCornerShape(3.dp),
-                    small = CutCornerShape(4.dp),
-                    medium = CutCornerShape(0.dp),
-                    large = CutCornerShape(6.dp),
-                    extraLarge = CutCornerShape(10.dp),
-                )
                 AppStyle.ARENA -> Shapes(
                     extraSmall = RoundedCornerShape(4.dp),
                     small = RoundedCornerShape(6.dp),

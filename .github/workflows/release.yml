@@ -76,15 +76,17 @@ jobs:
           VERSION="1.0.${GITHUB_RUN_NUMBER}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/workout-log-$VERSION.apk"
-          # Same name every release, so .../releases/latest/download/workout-log.apk always works.
+          cp app/build/outputs/apk/release/app-release.apk "dist/atlas-$VERSION.apk"
+          # Same name every release, so .../releases/latest/download/atlas.apk always works.
+          cp app/build/outputs/apk/release/app-release.apk dist/atlas.apk
+          # Installs from before the Atlas rename look for workout-log.apk; keep it so they can still update.
           cp app/build/outputs/apk/release/app-release.apk dist/workout-log.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: v${{ env.VERSION }}
-          name: Workout Log ${{ env.VERSION }}
+          name: Atlas ${{ env.VERSION }}
           body: |
             Built from ${{ github.sha }}.
             ${{ github.event.head_commit.message }}

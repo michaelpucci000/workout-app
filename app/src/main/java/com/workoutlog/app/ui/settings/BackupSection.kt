@@ -146,20 +146,20 @@ fun BackupSection(settings: AppSettings) {
     ActionRow("Restore from Google Drive", "Pick one of your last 5 Drive backups.") {
         withDrive("Looking for backups…") { token ->
             val files = DriveBackup.list(token)
-            if (files.isEmpty()) message = "No backups found" to "There are no Workout Log backups in this Google account's Drive yet."
+            if (files.isEmpty()) message = "No backups found" to "There are no Atlas backups in this Google account's Drive yet."
             else driveFiles = files
         }
     }
 
     // ---- Files ----
     ActionRow("Export backup file", "Save everything (with photos) as one file, anywhere you like.") {
-        exportFile.launch("workout-log-backup-${LocalDate.now()}.zip")
+        exportFile.launch("atlas-backup-${LocalDate.now()}.zip")
     }
     ActionRow("Restore from backup file", "Replace all data with a backup file you saved.") {
         pickFile.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
     }
     ActionRow("Export workouts as CSV", "Your full history as a spreadsheet file.") {
-        exportCsv.launch("workout-log-${LocalDate.now()}.csv")
+        exportCsv.launch("atlas-${LocalDate.now()}.csv")
     }
     Text(
         "Android Auto Backup is also on: if you set up a new phone with the same Google account, your data comes back automatically.",

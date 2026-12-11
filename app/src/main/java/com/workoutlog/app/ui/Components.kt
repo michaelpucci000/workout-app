@@ -51,18 +51,6 @@ fun MoveUpBadge(modifier: Modifier = Modifier, text: String = "Move up") {
         }
         return
     }
-    if (gilded) {
-        // A notched gold ribbon.
-        Row(
-            modifier.background(LocalExtraColors.current.gilt, RibbonShape).padding(horizontal = 16.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Icon(Icons.Filled.ArrowUpward, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
-            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-        }
-        return
-    }
     Row(
         modifier
             .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(6.dp))
