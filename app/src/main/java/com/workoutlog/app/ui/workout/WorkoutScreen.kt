@@ -66,7 +66,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workoutlog.app.data.WorkoutExerciseFull
 import com.workoutlog.app.ui.DecoRule
-import com.workoutlog.app.ui.gilded
 import com.workoutlog.app.ui.arena
 import com.workoutlog.app.ui.ReorderDialog
 import com.workoutlog.app.ui.ReorderEntry
@@ -123,7 +122,6 @@ fun WorkoutScreen(
     }
     if (full == null) return
     val ordered = full.ordered
-    val isGilded = gilded
     val isArena = arena
 
     Scaffold(
@@ -181,7 +179,7 @@ fun WorkoutScreen(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (isGilded || isArena) item { DecoRule() }
+            if (isArena) item { DecoRule() }
             if (ordered.isEmpty()) item {
                 Text(
                     "Add your first exercise to get started.",

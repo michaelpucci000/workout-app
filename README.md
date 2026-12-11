@@ -33,7 +33,7 @@ terminal that runs in your browser and already has the `keytool` program.
 Paste this command into the terminal and press Enter:
 
 ```bash
-keytool -genkeypair -v -keystore workout-release.jks -storetype PKCS12 -alias workout -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Workout Log"
+keytool -genkeypair -v -keystore workout-release.jks -storetype PKCS12 -alias workout -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Atlas"
 ```
 
 It asks for a password twice. Pick a strong one and write it down (a password
@@ -96,7 +96,7 @@ You can also delete `workout-release.b64` from your computer. You only need the 
 The first time only:
 
 1. On the phone, open this link in Chrome:
-   https://github.com/michaelpucci000/workout-app/releases/latest/download/workout-log.apk
+   https://github.com/michaelpucci000/workout-app/releases/latest/download/atlas.apk
 2. Chrome may warn that the file can be harmful. Tap **Download anyway**.
 3. Tap the downloaded file (or open it from the notification). Android asks to allow
    installs from Chrome: tap **Settings**, turn on **Allow from this source**, go back.
@@ -108,7 +108,7 @@ Every update after that:
 
 1. Wait for the build to finish (green check on the Actions page, usually about 5 minutes after a push).
 2. Open the same link on the phone:
-   https://github.com/michaelpucci000/workout-app/releases/latest/download/workout-log.apk
+   https://github.com/michaelpucci000/workout-app/releases/latest/download/atlas.apk
    (Bookmark it or add it to your home screen.)
 3. Open the downloaded file and tap **Update**. Your data stays.
 

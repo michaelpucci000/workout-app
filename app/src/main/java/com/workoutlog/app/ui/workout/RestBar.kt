@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.workoutlog.app.timer.RestState
 import com.workoutlog.app.ui.DecoRule
 import com.workoutlog.app.ui.LocalExtraColors
-import com.workoutlog.app.ui.gilded
 import com.workoutlog.app.ui.arena
 import com.workoutlog.app.ui.Coin
 import com.workoutlog.app.ui.exercises.REST_CHOICES
@@ -62,7 +61,6 @@ internal fun RestBar(state: RestState, onAdjust: (Int) -> Unit, onSkip: () -> Un
         color = if (isArena) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
     ) {
         Column {
-            if (gilded) DecoRule()
             LinearProgressIndicator(
                 progress = { (remaining / (state.totalSeconds * 1000f)).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),

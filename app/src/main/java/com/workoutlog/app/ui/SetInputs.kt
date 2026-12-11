@@ -90,8 +90,6 @@ fun SetTypeButton(
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
-        // Gilded: the set number sits inside a diamond.
-        if (gilded) Diamond(24.dp, LocalExtraColors.current.giltDim, filled = false)
         // Arena: the set number sits on a gold coin.
         if (arena) Coin(28.dp)
         TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {

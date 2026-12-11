@@ -23,7 +23,7 @@ data class AppSettings(
     val driveEnabled: Boolean = false,
     val lastDriveBackup: Long? = null,
     val driveError: String? = null,
-    val style: String = "GILDED",
+    val style: String = "ARENA",
 )
 
 class SettingsRepository(private val context: Context) {

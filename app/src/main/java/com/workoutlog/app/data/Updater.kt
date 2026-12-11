@@ -34,7 +34,7 @@ object Updater {
         val code = tag.substringAfterLast('.').toIntOrNull() ?: return@withContext null
         val assets = json.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-            .firstOrNull { it.getString("name") == "workout-log.apk" } ?: return@withContext null
+            .firstOrNull { it.getString("name") == "atlas.apk" } ?: return@withContext null
         if (code <= BuildConfig.VERSION_CODE) null
         else UpdateInfo(tag, apk.getString("browser_download_url"))
     }
@@ -42,7 +42,7 @@ object Updater {
     /** Downloads the APK, reporting progress from 0 to 1. */
     suspend fun download(context: Context, info: UpdateInfo, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { deleteRecursively(); mkdirs() }
-        val file = File(dir, "workout-log-${info.versionName}.apk")
+        val file = File(dir, "atlas-${info.versionName}.apk")
         val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 60_000

@@ -61,9 +61,7 @@ import com.workoutlog.app.data.ExerciseType
 import com.workoutlog.app.data.PrType
 import com.workoutlog.app.data.WorkoutExerciseFull
 import com.workoutlog.app.data.WorkoutSet
-import com.workoutlog.app.ui.Diamond
 import com.workoutlog.app.ui.LocalExtraColors
-import com.workoutlog.app.ui.gilded
 import com.workoutlog.app.ui.arena
 import com.workoutlog.app.ui.MoveUpBadge
 import com.workoutlog.app.ui.SetTypeButton
@@ -113,8 +111,8 @@ internal fun ExerciseCard(
                     ) {
                         Text(
                             ex.name, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = if (gilded || arena) FontWeight.Normal else FontWeight.Bold,
-                            color = if (gilded || arena) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                            fontWeight = if (arena) FontWeight.Normal else FontWeight.Bold,
+                            color = if (arena) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                         )
                         if (group != null) Text(
                             "Superset ${supersetLetter(group)}", style = MaterialTheme.typography.labelMedium,
@@ -281,17 +279,6 @@ private fun DoneButton(done: Boolean, onClick: () -> Unit) {
                     tint = if (done) extra.onDone else MaterialTheme.colorScheme.outlineVariant,
                 )
             }
-        }
-        return
-    }
-    if (gilded) {
-        // A diamond that fills green when the set is done.
-        Box(Modifier.size(52.dp).clickable(onClick = onClick, onClickLabel = if (done) "Mark not done" else "Mark done"), contentAlignment = Alignment.Center) {
-            Diamond(36.dp, if (done) extra.done else extra.giltDim, filled = done)
-            Icon(
-                Icons.Filled.Check, if (done) "Mark not done" else "Mark done", Modifier.size(18.dp),
-                tint = if (done) extra.onDone else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         return
     }

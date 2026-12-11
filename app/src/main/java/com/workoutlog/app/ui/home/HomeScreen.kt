@@ -59,8 +59,6 @@ import com.workoutlog.app.data.RoutineFull
 import com.workoutlog.app.data.Workout
 import com.workoutlog.app.ui.MoveUpBadge
 import com.workoutlog.app.ui.DecoRule
-import com.workoutlog.app.ui.Sunburst
-import com.workoutlog.app.ui.gilded
 import com.workoutlog.app.ui.arena
 import com.workoutlog.app.ui.UpdateBanner
 import com.workoutlog.app.ui.UpdateState
@@ -108,7 +106,6 @@ fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
         if (!UpdateViewModel.checkedThisLaunch) { UpdateViewModel.checkedThisLaunch = true; updates.check(quiet = true) }
     }
 
-    val isGilded = gilded
     val isArena = arena
     Scaffold(topBar = { TopAppBar(colors = appBarColors(), title = { Text("Workout") }) }) { pad ->
         LazyColumn(
@@ -116,12 +113,6 @@ fun HomeScreen(onOpenWorkout: () -> Unit, onEditRoutine: (Long) -> Unit) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (isGilded) item {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Sunburst()
-                    DecoRule(Modifier.padding(top = 6.dp))
-                }
-            }
             if (isArena) item { DecoRule() }
             if (updates.state is UpdateState.Available || updates.state is UpdateState.Downloading) item { UpdateBanner(updates) }
             active?.let { w -> item { ActiveBanner(w, onOpenWorkout) } }

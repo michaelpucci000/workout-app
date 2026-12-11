@@ -76,8 +76,10 @@ jobs:
           VERSION="1.0.${GITHUB_RUN_NUMBER}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/workout-log-$VERSION.apk"
-          # Same name every release, so .../releases/latest/download/workout-log.apk always works.
+          cp app/build/outputs/apk/release/app-release.apk "dist/atlas-$VERSION.apk"
+          # Same name every release, so .../releases/latest/download/atlas.apk always works.
+          cp app/build/outputs/apk/release/app-release.apk dist/atlas.apk
+          # Installs from before the Atlas rename look for workout-log.apk; keep it so they can still update.
           cp app/build/outputs/apk/release/app-release.apk dist/workout-log.apk
 
       - name: Publish GitHub Release
