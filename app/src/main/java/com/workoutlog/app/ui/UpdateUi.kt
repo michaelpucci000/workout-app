@@ -105,7 +105,7 @@ fun InstallPermissionDialog(vm: UpdateViewModel) {
         title = { Text("Allow updates") },
         text = {
             Text(
-                "One time only: Android needs your OK for Workout Log to install its own updates. " +
+                "One time only: Android needs your OK for Atlas to install its own updates. " +
                     "Tap Open settings, turn on \"Allow from this source\", come back, and tap Install again."
             )
         },

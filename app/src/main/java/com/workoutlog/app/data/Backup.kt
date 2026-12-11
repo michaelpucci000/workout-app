@@ -84,8 +84,8 @@ class BackupManager(private val context: Context, private val db: () -> AppDatab
                     }
                 }
             }
-            val m = manifest ?: throw BadBackup("This file isn't a Workout Log backup.")
-            if (m.optString("app") != "workoutlog") throw BadBackup("This file isn't a Workout Log backup.")
+            val m = manifest ?: throw BadBackup("This file isn't an Atlas backup.")
+            if (m.optString("app") != "workoutlog") throw BadBackup("This file isn't an Atlas backup.")
             if (m.optInt("schemaVersion") > AppDatabase.VERSION) throw BadBackup("This backup is from a newer version of the app. Update the app first.")
             val newDb = File(staging, DB_ENTRY)
             if (!isSqlite(newDb)) {

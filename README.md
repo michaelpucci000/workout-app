@@ -1,4 +1,4 @@
-# Workout Log
+# Atlas
 
 A personal Android workout tracker that works offline. No server and no ads; the
 only account it uses is your own Google account, if you turn on Drive backup.
@@ -117,7 +117,7 @@ To check which version you have, open **Settings** in the app and look at the bo
 ### Samsung tip for the rest timer
 
 If the rest timer alert is ever late with the screen off, open the phone's
-**Settings, Battery, Background usage limits, Never sleeping apps**, and add Workout Log.
+**Settings, Battery, Background usage limits, Never sleeping apps**, and add Atlas.
 
 ---
 
