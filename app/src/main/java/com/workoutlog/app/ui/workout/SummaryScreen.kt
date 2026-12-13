@@ -16,7 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -30,6 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,13 +73,17 @@ class SummaryViewModel(private val repo: Repository, private val workoutId: Long
 
     private var updating = false
 
+    /** True while there are routine changes I haven't saved or turned down yet. */
+    val hasUnsavedChanges get() = changes?.isEmpty == false && !routineUpdated && !updating
+
     /** Applies the routine changes once; further taps (a quick double tap) do nothing. */
-    fun updateRoutine() {
+    fun updateRoutine(then: () -> Unit = {}) {
         if (updating) return
         updating = true
         viewModelScope.launch {
             repo.applyRoutineChanges(workoutId)
             routineUpdated = true
+            then()
         }
     }
 }
@@ -86,6 +94,21 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
     val vm = appViewModel(key = "summary-$workoutId") { SummaryViewModel(it.repository, workoutId) }
     val s = vm.summary
     val full = vm.full
+    // Leaving with unsaved routine changes asks first, so an added exercise isn't lost by tapping Done.
+    var askSave by remember { mutableStateOf(false) }
+    val leave: () -> Unit = {
+        if (vm.hasUnsavedChanges) { askSave = true } else onDone()
+    }
+    BackHandler(enabled = vm.hasUnsavedChanges) { askSave = true }
+    if (askSave) vm.changes?.let { c ->
+        AlertDialog(
+            onDismissRequest = { askSave = false },
+            title = { Text("Update \"${c.routineName}\"?") },
+            text = { Text("You changed this routine during the workout. Save those changes so they're there next time?") },
+            confirmButton = { TextButton(onClick = { askSave = false; vm.updateRoutine(onDone) }) { Text("Update routine") } },
+            dismissButton = { TextButton(onClick = { askSave = false; onDone() }) { Text("Don't update") } },
+        )
+    }
     Scaffold(topBar = { TopAppBar(colors = appBarColors(), title = { Text("Workout complete") }) }) { pad ->
         if (s == null || full == null) return@Scaffold
         LazyColumn(
@@ -95,6 +118,9 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
         ) {
             item {
                 Text(s.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+            vm.changes?.takeIf { !it.isEmpty }?.let { c ->
+                item { RoutineChangesCard(c, vm.routineUpdated, { vm.updateRoutine() }) }
             }
             if (vm.prs.isNotEmpty()) item { RecordsCard(full, vm.prs) }
             item {
@@ -119,11 +145,8 @@ fun SummaryScreen(workoutId: Long, onDone: () -> Unit) {
                     }
                 }
             }
-            vm.changes?.takeIf { !it.isEmpty }?.let { c ->
-                item { RoutineChangesCard(c, vm.routineUpdated, vm::updateRoutine) }
-            }
             item {
-                Button(shape = DecoShape, onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
+                Button(shape = DecoShape, onClick = leave, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done") }
             }
         }
     }

@@ -251,9 +251,16 @@ fun WorkoutScreen(
         val all = full.exercises.flatMap { it.sets }
         val undone = all.count { !it.done }
         val none = all.none { it.done }
-        val changedRoutine = full.workout.routineId != null && (
+        val fromRoutine = full.workout.routineId != null
+        // Exercises I added that have nothing checked are dropped on finish, so they can't reach the routine.
+        val addedEmpty = if (fromRoutine) full.ordered.filter { we ->
+            we.workoutExercise.routineExerciseId == null && we.sets.none { it.done }
+        }.map { it.exercise.name } else emptyList()
+        val changedRoutine = fromRoutine && (
             full.workout.removedRoutineExerciseIds.isNotEmpty() ||
-                full.exercises.any { it.workoutExercise.routineExerciseId == null || it.workoutExercise.setDelta != 0 }
+                full.exercises.any {
+                    (it.workoutExercise.routineExerciseId == null && it.sets.any { s -> s.done }) || it.workoutExercise.setDelta != 0
+                }
             )
         AlertDialog(
             onDismissRequest = { confirmFinish = false },
@@ -264,7 +271,8 @@ fun WorkoutScreen(
                         none -> "Mark at least one set as done, or discard this workout."
                         undone > 0 -> "$undone set${if (undone > 1) "s" else ""} not marked done won't be saved in this workout. The routine keeps them."
                         else -> "Nice work."
-                    } + if (!none && changedRoutine) "\n\nYou added or removed exercises or sets. You can save those changes to the routine on the next screen." else ""
+                    } + (if (!none && addedEmpty.isNotEmpty()) "\n\n${addedEmpty.joinToString()} ha${if (addedEmpty.size == 1) "s" else "ve"} no sets marked done, so ${if (addedEmpty.size == 1) "it" else "they"} won't be saved or added to the routine." else "") +
+                        if (!none && changedRoutine) "\n\nYou added or removed exercises or sets. You can save those changes to the routine on the next screen." else ""
                 )
             },
             confirmButton = {
